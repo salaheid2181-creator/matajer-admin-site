@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=Readex+Pro:wght@400;500;600&display=swap" />
   <link rel="icon" type="image/png" href="favicon.png" />
-  <link rel="stylesheet" href="merchant.css?v=1" />
+  <link rel="stylesheet" href="merchant.css?v=2" />
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -50,6 +50,24 @@
         <div><strong id="mOrdersTotal">—</strong><span>كل الطلبات</span></div>
       </div>
       <p class="m-muted m-small">الطلبات من الزباين المسجّلين بالتطبيق.</p>
+
+      <div class="m-card m-linkcard">
+        <div class="m-row"><h2>رابط محلّك</h2><span class="m-muted m-small" style="margin:0">هالشهر</span></div>
+        <div class="m-lstats">
+          <div><strong id="mLVisit">—</strong><span>فتحوا الرابط</span></div>
+          <div><strong id="mLWa">—</strong><span>كبسوا واتساب</span></div>
+          <div><strong id="mLDl">—</strong><span>راحوا يحمّلوا التطبيق</span></div>
+          <div><strong id="mLProd">—</strong><span>فتحوا منتج</span></div>
+        </div>
+        <p class="m-muted m-small" id="mLTotal"></p>
+        <div class="m-linkrow"><input type="text" id="mLinkUrl" readonly dir="ltr" /><button type="button" class="m-ghost" id="mLinkCopy">انسخ</button></div>
+        <div class="m-linkbtns">
+          <button type="button" class="m-ghost" id="mLinkShare">شارك</button>
+          <button type="button" class="m-ghost" id="mLinkQr">QR للطباعة</button>
+        </div>
+        <div id="mQrBox" class="m-qr" hidden><div id="mQr"></div><a id="mQrDl" download="matajer-qr.png">نزّل الصورة</a></div>
+        <p class="m-muted m-small">حطّو بإنستغرام وبالستوري وعلى باب المحل. كل مين بيفتحو بينعدّ هون.</p>
+      </div>
 
       <button type="button" class="m-primary m-big" id="mAddBtn">+ زيد منتج</button>
       <p class="m-msg" id="mHomeMsg"></p>
@@ -100,7 +118,8 @@
     <p class="m-loading" id="mLoading">عم يحمّل…</p>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="firebase-config.js"></script>
-  <script src="merchant.js?v=1"></script>
+  <script src="merchant.js?v=2"></script>
 </body>
 </html>

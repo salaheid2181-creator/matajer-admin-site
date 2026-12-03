@@ -656,3 +656,6 @@
 .mp-new { margin-top: 8px; }
 .mp-new summary { cursor: pointer; color: #0E3B3A; font-weight: 600; font-size: 13.5px; }
 .mp-new-form { display: grid; gap: 8px; margin-top: 8px; }
+.mp-lstats { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13.5px; padding: 6px 0 8px; }
+.mp-lstats small { color: var(--v2-text-secondary); font-size: 12px; }
+.mp-lstats button { margin-inline-start: auto; }

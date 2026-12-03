@@ -97,3 +97,18 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(195, 154, 87
 .m-en { margin-top: 12px; }
 .m-en summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 .m-loading { text-align: center; color: var(--muted); }
+
+/* رابط المحل */
+.m-linkcard h2 { font-size: 16px; }
+.m-lstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.m-lstats div { background: var(--cream); border-radius: 12px; padding: 8px 4px; text-align: center; }
+.m-lstats strong { display: block; font-size: 19px; color: var(--petrol); }
+.m-lstats span { font-size: 11px; color: var(--muted); line-height: 1.3; display: block; }
+.m-linkrow { display: flex; gap: 8px; margin-top: 10px; }
+.m-linkrow input { margin: 0; font-size: 12.5px; }
+.m-linkbtns { display: flex; gap: 8px; margin-top: 8px; }
+.m-linkbtns .m-ghost, .m-linkrow .m-ghost { flex: 0 0 auto; }
+.m-qr { text-align: center; margin-top: 12px; }
+.m-qr #mQr { display: inline-block; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.m-qr a { display: block; margin-top: 8px; color: var(--petrol); font-weight: 600; }
+@media (max-width: 380px) { .m-lstats { grid-template-columns: repeat(2, 1fr); } }

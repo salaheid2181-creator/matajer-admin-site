@@ -58,6 +58,14 @@
               <strong>${esc(s.title)}</strong>
               <span class="mp-used">${s.plan.founder || !s.plan.limit ? `${s.used} منتج · بلا حد` : `${s.used} من ${s.plan.limit}`}</span>
             </div>
+            <div class="mp-lstats">
+              <span title="فتحوا رابط المحل">👁 ${s.link ? s.link.month.visit : 0}</span>
+              <span title="كبسوا واتساب">💬 ${s.link ? s.link.month.whatsapp : 0}</span>
+              <span title="راحوا يحمّلوا التطبيق">⬇ ${s.link ? s.link.month.download : 0}</span>
+              <span title="فتحوا منتج">🛍 ${s.link ? s.link.month.product : 0}</span>
+              <small>هالشهر من رابط المحل</small>
+              <button type="button" class="ai-small-btn" data-copy-link="${esc(s.id)}">انسخ رابط المحل</button>
+            </div>
             <div class="mp-plan">
               <label class="ai-check"><input type="checkbox" data-f="founder" ${s.plan.founder ? "checked" : ""}/> محل مؤسّس (بلا حد)</label>
               <label class="mp-limit">الحد <input type="number" min="0" max="10000" data-f="limit" value="${s.plan.founder ? 0 : s.plan.limit}" ${s.plan.founder ? "disabled" : ""}/> <small>(0 = بلا حد)</small></label>
@@ -100,6 +108,13 @@
   document.addEventListener("click", async (e) => {
     const root = $("merchantPortalRoot");
     if (!root || !root.contains(e.target)) return;
+
+    const copyLink = e.target.closest("[data-copy-link]");
+    if (copyLink) {
+      const url = location.href.replace(/[^/]*$/, "") + "go.html?s=" + encodeURIComponent(copyLink.dataset.copyLink);
+      try { await navigator.clipboard.writeText(url); note("انسخ رابط المحل ✅ " + url); } catch (_) { note(url); }
+      return;
+    }
 
     if (e.target.id === "mpCopy") {
       try { await navigator.clipboard.writeText(PORTAL_URL); note("انسخ الرابط ✅"); } catch (_) { note(PORTAL_URL); }

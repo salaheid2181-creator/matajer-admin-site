@@ -82,9 +82,42 @@
         : `باقي إلك ${me.plan.limit - me.used} منتج ببلاش. (المنتجات المخبّاية ما بتنحسب)`;
     $("mOrdersMonth").textContent = me.orders.month;
     $("mOrdersTotal").textContent = me.orders.total;
+    renderLink();
     renderList();
     fillSections();
   }
+
+  // ---------------- رابط المحل ----------------
+  const linkUrl = () => location.href.replace(/[^/]*$/, "") + "go.html?s=" + encodeURIComponent(state.me.store.id);
+  function renderLink() {
+    const l = state.me.link || { month: {}, total: {} };
+    $("mLVisit").textContent = l.month.visit || 0;
+    $("mLWa").textContent = l.month.whatsapp || 0;
+    $("mLDl").textContent = l.month.download || 0;
+    $("mLProd").textContent = l.month.product || 0;
+    $("mLTotal").textContent = `من الأول: ${l.total.visit || 0} فتحوا الرابط، ${l.total.whatsapp || 0} كبسوا واتساب.`;
+    $("mLinkUrl").value = linkUrl();
+  }
+  $("mLinkCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(linkUrl()); $("mLinkCopy").textContent = "انسخ ✓"; } catch (_) { $("mLinkUrl").select(); }
+    setTimeout(() => { $("mLinkCopy").textContent = "انسخ"; }, 1500);
+  });
+  $("mLinkShare").addEventListener("click", async () => {
+    const text = `محلّنا ${state.me.store.title} صار على تطبيق متاجر غروب 👇`;
+    if (navigator.share) { try { await navigator.share({ title: state.me.store.title, text, url: linkUrl() }); } catch (_) { /* انلغى */ } }
+    else window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + linkUrl()), "_blank");
+  });
+  $("mLinkQr").addEventListener("click", () => {
+    const box = $("mQrBox");
+    box.hidden = !box.hidden;
+    if (box.hidden || !window.QRCode) return;
+    $("mQr").innerHTML = "";
+    new QRCode($("mQr"), { text: linkUrl(), width: 220, height: 220, colorDark: "#0E3B3A", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+    setTimeout(() => {
+      const c = $("mQr").querySelector("canvas");
+      if (c) $("mQrDl").href = c.toDataURL("image/png");
+    }, 200);
+  });
 
   document.querySelector(".m-filter").addEventListener("click", (e) => {
     const b = e.target.closest("[data-filter]");

@@ -530,3 +530,97 @@
 @keyframes ai-mic-pulse { 50% { box-shadow: 0 0 0 9px rgba(180, 35, 24, 0.2); } }
 
 .mo-tag.listening { background: #b42318; color: #fff; border-color: #fff; animation: mo-pulse 1s ease-in-out infinite; }
+
+/* ===== الصور عالمحادثة ===== */
+.ai-attach-btn {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid #C39A57;
+  background: #fff;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.ai-attach-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+
+.ai-attach-row[hidden] { display: none; }
+
+.ai-attach {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--v2-border);
+}
+
+.ai-attach img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.ai-attach button {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 13px;
+  line-height: 20px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.ai-bubble-imgs { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.ai-bubble-imgs img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+
+/* ===== كرت التأكيد ===== */
+.ai-action-card {
+  margin-top: 10px;
+  background: #F4F1EA;
+  color: #152221;
+  border: 2px solid #C39A57;
+  border-radius: 14px;
+  padding: 12px;
+  white-space: normal;
+}
+
+.ai-action-card.danger { border-color: #b42318; background: #fff4f2; }
+.ai-action-card.done { border-color: #1e7e34; }
+
+.ai-action-title { font-weight: 700; margin-bottom: 6px; line-height: 1.6; }
+.ai-action-details { margin: 0 0 8px; padding-inline-start: 18px; font-size: 13.5px; line-height: 1.8; }
+.ai-action-imgs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.ai-action-imgs img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; }
+.ai-action-note { font-size: 12.5px; color: #6b7280; margin-bottom: 8px; }
+
+.ai-action-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.ai-confirm,
+.ai-cancel {
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ai-confirm { background: #0E3B3A; color: #fff; }
+.ai-action-card.danger .ai-confirm { background: #b42318; }
+.ai-cancel { background: #fff; color: #152221; border: 1px solid #d0d5dd; }
+.ai-confirm:disabled, .ai-cancel:disabled { opacity: 0.5; cursor: wait; }
+
+.ai-action-status { margin-top: 8px; font-size: 13.5px; font-weight: 600; }
+.ai-action-status:empty { display: none; }
+.ai-action-status.ok { color: #1e7e34; }
+.ai-action-status.error { color: #b42318; }
+.ai-undo { margin-top: 8px; }

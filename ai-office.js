@@ -183,9 +183,12 @@
           '<h3>🎙️ احكي مع المدير</h3>' +
           '<button type="button" class="ai-small-btn" id="aiVoiceSpeaker" aria-pressed="true">🔊 الصوت شغّال</button>' +
         '</div>' +
-        '<div class="ai-voice-log" id="aiVoiceLog"><p class="ai-voice-empty">كبوس عالمايك واحكي، أو اكتب تحت. مثلاً: «شو منعمل هالأسبوع؟» أو «خلّي المصمم يعمل بوست لعروض العطور».</p></div>' +
+        '<div class="ai-voice-log" id="aiVoiceLog"><p class="ai-voice-empty">كبوس عالمايك واحكي، أو اكتب تحت. مثلاً: «شو منعمل هالأسبوع؟»، «خبّي متجر علي»، «غيّر سعر كشخة كريستال لـ 18$»، أو ارفع صور بـ 📎 وقلّو «زيد هالمنتج على Ammouri Store بقسم العطورات بـ 25$». ما بيتغيّر شي بالتطبيق إلا لما تكبس «تأكيد».</p></div>' +
+        '<div class="ai-attach-row" id="aiAttachRow" hidden></div>' +
         '<div class="ai-voice-row">' +
           '<button type="button" class="ai-mic" id="aiVoiceMic" aria-label="احكي">🎤</button>' +
+          '<button type="button" class="ai-attach-btn" id="aiAttachBtn" aria-label="ارفع صور" title="ارفع صور للمدير">📎</button>' +
+          '<input type="file" id="aiAttachInput" accept="image/*" multiple hidden />' +
           '<input type="text" id="aiVoiceInput" maxlength="1000" placeholder="احكي أو اكتب للمدير…" />' +
           '<button type="button" class="ai-primary-btn" id="aiVoiceSend">إرسال</button>' +
         '</div>' +
@@ -886,30 +889,200 @@
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
+  // ---------- الصور عالمحادثة ----------
+  voice.attachments = []; // {id (محلي), blob, previewUrl, imageId (بعد الرفع)}
+  voice.previews = {};    // imageId → previewUrl (لكروت التأكيد)
+
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      const r = new FileReader();
+      r.onload = function () { resolve(r.result); };
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // نفس ضغط الأدمن تقريباً: 1400px، webp، ~300KB
+  async function compressForUpload(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise(function (resolve, reject) {
+        const i = new Image();
+        i.onload = function () { resolve(i); };
+        i.onerror = function () { reject(new Error("ما قدرت إقرا الصورة")); };
+        i.src = url;
+      });
+      const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext("2d", { alpha: false });
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const webp = canvas.toDataURL("image/webp").indexOf("data:image/webp") === 0;
+      const type = webp ? "image/webp" : "image/jpeg";
+      let best = null;
+      for (let q = 0.9; q >= 0.4; q -= 0.1) {
+        const blob = await new Promise(function (res) { canvas.toBlob(res, type, q); });
+        if (blob && (!best || blob.size < best.size)) best = blob;
+        if (blob && blob.size <= 300 * 1024) break;
+      }
+      return best;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function renderAttachments() {
+    const row = $("aiAttachRow");
+    if (!row) return;
+    row.hidden = !voice.attachments.length;
+    row.innerHTML = voice.attachments.map(function (a) {
+      return '<div class="ai-attach"><img src="' + a.previewUrl + '" alt="" /><button type="button" data-remove="' + a.id + '" aria-label="شيل">×</button></div>';
+    }).join("");
+  }
+
+  async function addAttachments(files) {
+    const list = Array.from(files || []).filter(function (f) { return /^image\//.test(f.type); });
+    for (const file of list) {
+      if (voice.attachments.length >= 6) { setMsg("aiVoiceMsg", "حد أقصى 6 صور بالرسالة.", "error"); break; }
+      try {
+        const blob = await compressForUpload(file);
+        voice.attachments.push({ id: "a" + Date.now() + Math.random().toString(36).slice(2, 6), blob: blob, previewUrl: URL.createObjectURL(blob) });
+      } catch (error) {
+        setMsg("aiVoiceMsg", error.message, "error");
+      }
+    }
+    renderAttachments();
+  }
+
+  async function uploadAttachments() {
+    const ids = [];
+    for (let i = 0; i < voice.attachments.length; i++) {
+      const a = voice.attachments[i];
+      if (!a.imageId) {
+        setMsg("aiVoiceMsg", "عم ارفع الصور… (" + (i + 1) + "/" + voice.attachments.length + ")", "");
+        const res = await callOffice({ action: "stageImage", dataUrl: await blobToDataUrl(a.blob) });
+        a.imageId = res.imageId;
+        voice.previews[a.imageId] = a.previewUrl;
+      }
+      ids.push(a.imageId);
+    }
+    return ids;
+  }
+
+  // ---------- كرت التأكيد ----------
+  function renderActionCard(bubble, action) {
+    const card = document.createElement("div");
+    card.className = "ai-action-card" + (action.danger ? " danger" : "");
+    const imgs = (action.imageIds || []).map(function (id) {
+      return voice.previews[id] ? '<img src="' + voice.previews[id] + '" alt="" />' : "";
+    }).join("");
+    card.innerHTML =
+      '<div class="ai-action-title">' + (action.danger ? "⚠️ " : "📝 ") + esc(action.title) + "</div>" +
+      '<ul class="ai-action-details">' + (action.details || []).map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + "</ul>" +
+      (imgs ? '<div class="ai-action-imgs">' + imgs + "</div>" : "") +
+      '<div class="ai-action-note">ما رح يتغيّر شي إلا إذا كبست «تأكيد».</div>' +
+      '<div class="ai-action-btns">' +
+        '<button type="button" class="ai-confirm">✅ تأكيد</button>' +
+        '<button type="button" class="ai-cancel">✖ إلغاء</button>' +
+      "</div>" +
+      '<div class="ai-action-status"></div>';
+    bubble.appendChild(card);
+
+    const status = card.querySelector(".ai-action-status");
+    const btns = card.querySelector(".ai-action-btns");
+    const setStatus = function (text, kind) { status.textContent = text; status.className = "ai-action-status " + (kind || ""); };
+
+    card.querySelector(".ai-confirm").addEventListener("click", async function () {
+      btns.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+      setStatus("عم نفّذ…", "");
+      try {
+        const res = await callOffice({ action: "confirmAction", id: action.id });
+        btns.remove();
+        card.classList.add("done");
+        setStatus(res.message || "تمّت ✅", "ok");
+        if (window.MatajerOfficeScene) window.MatajerOfficeScene.say(res.message || "تمّت", 3500);
+        if (res.undoable) {
+          const undo = document.createElement("button");
+          undo.type = "button";
+          undo.className = "ai-small-btn ai-undo";
+          undo.textContent = "↩️ تراجع";
+          undo.addEventListener("click", async function () {
+            undo.disabled = true;
+            try {
+              const u = await callOffice({ action: "undoAction", id: action.id });
+              setStatus(u.message || "رجعت متل ما كانت ✅", "ok");
+              undo.remove();
+            } catch (error) {
+              undo.disabled = false;
+              setStatus(errorText(error), "error");
+            }
+          });
+          card.appendChild(undo);
+        }
+      } catch (error) {
+        btns.querySelectorAll("button").forEach(function (b) { b.disabled = false; });
+        setStatus(errorText(error), "error");
+      }
+    });
+
+    card.querySelector(".ai-cancel").addEventListener("click", async function () {
+      btns.remove();
+      setStatus("انلغت. ما تغيّر شي.", "");
+      try { await callOffice({ action: "cancelAction", id: action.id }); } catch (_) { /* مش مهم */ }
+    });
+  }
+
   async function sendToManager(text) {
     text = String(text || "").trim();
-    if (!text || voice.busy) return;
+    if ((!text && !voice.attachments.length) || voice.busy) return;
+    if (!text) text = "شوف هالصور";
     if (voice.listening && voice.recognizer) {
       try { voice.recognizer.abort(); } catch (_) { /* مش مهم */ }
     }
     voice.busy = true;
     stopSpeaking();
-    $("aiVoiceInput").value = "";
     $("aiVoiceSend").disabled = true;
-    addBubble("user", text);
-    voice.messages.push({ role: "user", text: text });
     const scene = window.MatajerOfficeScene;
+
+    let imageIds = [];
+    try {
+      imageIds = await uploadAttachments();
+    } catch (error) {
+      setMsg("aiVoiceMsg", "ما زبط رفع الصور: " + errorText(error), "error");
+      voice.busy = false;
+      $("aiVoiceSend").disabled = false;
+      return;
+    }
+
+    $("aiVoiceInput").value = "";
+    const userBubble = addBubble("user", text);
+    if (imageIds.length && userBubble) {
+      const strip = document.createElement("div");
+      strip.className = "ai-bubble-imgs";
+      strip.innerHTML = imageIds.map(function (id) { return '<img src="' + voice.previews[id] + '" alt="" />'; }).join("");
+      userBubble.appendChild(strip);
+    }
+    voice.attachments = [];
+    renderAttachments();
+
+    voice.messages.push({ role: "user", text: text + (imageIds.length ? " [رفعت " + imageIds.length + " صور]" : "") });
     if (scene) { scene.listen(false); scene.busy("marketing_manager"); }
     setMsg("aiVoiceMsg", "المدير عم يفكّر…", "");
 
     try {
-      const data = await callOffice({ action: "chat", messages: voice.messages.slice(-12) });
+      const known = (voice.sessionImages || []).filter(function (id) { return imageIds.indexOf(id) === -1; }).slice(-12);
+      voice.sessionImages = known.concat(imageIds);
+      const data = await callOffice({ action: "chat", messages: voice.messages.slice(-12), imageIds: imageIds, knownImageIds: known });
       voice.messages.push({ role: "model", text: data.reply });
       const bubble = addBubble("boss", data.reply);
       updateUsage(data.usedToday, data.dailyLimit);
       setMsg("aiVoiceMsg", "", "");
       if (scene) scene.idle();
       speak(data.reply);
+      if (data.action && bubble) renderActionCard(bubble, data.action);
 
       if (data.delegate && bubble) {
         const agent = agentByKey(data.delegate.agent);
@@ -942,6 +1115,25 @@
     const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const mic = $("aiVoiceMic");
     const input = $("aiVoiceInput");
+
+    // 📎 الصور
+    const attachInput = $("aiAttachInput");
+    $("aiAttachBtn").addEventListener("click", function () { attachInput.click(); });
+    attachInput.addEventListener("change", function () {
+      addAttachments(attachInput.files);
+      attachInput.value = "";
+    });
+    $("aiAttachRow").addEventListener("click", function (e) {
+      const b = e.target.closest("[data-remove]");
+      if (!b) return;
+      voice.attachments = voice.attachments.filter(function (a) { return a.id !== b.dataset.remove; });
+      renderAttachments();
+    });
+    // لصق صورة مباشرة بالخانة
+    input.addEventListener("paste", function (e) {
+      const files = Array.from((e.clipboardData && e.clipboardData.files) || []);
+      if (files.length) { e.preventDefault(); addAttachments(files); }
+    });
 
     $("aiVoiceSend").addEventListener("click", function () { sendToManager(input.value); });
     input.addEventListener("keydown", function (e) {

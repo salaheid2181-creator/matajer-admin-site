@@ -315,3 +315,128 @@
 }
 
 .ai-check input { width: auto; margin: 0; }
+
+/* ===== مشهد المكتب (isometric) ===== */
+.mo-scene {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto 18px;
+  aspect-ratio: 400 / 300;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 3px solid #0E3B3A;
+  background: linear-gradient(180deg, #eef2ef 0%, #e4e9e5 100%);
+  box-shadow: 0 14px 30px rgba(14, 59, 58, 0.18);
+}
+
+.mo-art,
+.mo-art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mo-tags { position: absolute; inset: 0; }
+
+.mo-tag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(14, 59, 58, 0.18);
+  background: rgba(255, 255, 255, 0.94);
+  color: #152221;
+  font: 600 12px "Readex Pro", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  transition: transform 0.15s, background 0.15s;
+}
+
+.mo-tag:hover { transform: translate(-50%, -100%) scale(1.06); }
+.mo-tag.boss { background: #0E3B3A; color: #F4F1EA; border-color: #C39A57; font-size: 13px; }
+.mo-tag.sel { border-color: #C39A57; box-shadow: 0 0 0 3px rgba(195, 154, 87, 0.45), 0 4px 10px rgba(0, 0, 0, 0.12); }
+.mo-tag.busy { background: #fff8e6; color: #92650a; animation: mo-pulse 1s ease-in-out infinite; }
+.mo-tag.boss.busy { background: #C39A57; color: #0E3B3A; }
+.mo-tag.done { background: #e6f4ea; color: #1e7e34; }
+.mo-tag .mo-ico { font-size: 13px; }
+.mo-tag .mo-st { font-weight: 500; }
+
+.mo-say {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 34px));
+  max-width: 46%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #fff;
+  color: #152221;
+  font: 500 12.5px/1.6 "Readex Pro", sans-serif;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+  border: 1.5px solid #C39A57;
+  text-align: center;
+  animation: mo-pop 0.25s ease-out;
+}
+
+.mo-say::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 8px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .mo-scene { border-radius: 14px; }
+  .mo-tag { font-size: 10px; padding: 3px 7px; }
+  .mo-tag.boss { font-size: 11px; }
+  .mo-tag .mo-st { display: none; }
+  .mo-say { font-size: 11px; max-width: 70%; }
+}
+
+/* حركة: كتابة، رمش، المدير بيأشّر وبيحكي */
+.mo-art .arm-l { animation: mo-typing 0.45s ease-in-out infinite; }
+.mo-art .arm-r { animation: mo-typing 0.45s ease-in-out infinite 0.22s; }
+.mo-art .busy .arm-l,
+.mo-art .busy .arm-r { animation-duration: 0.16s; }
+.mo-art .eyes { transform-box: fill-box; transform-origin: center; animation: mo-blink 4.6s infinite; }
+.mo-art .mfig-content_writer .eyes { animation-delay: 1.3s; }
+.mo-art .mfig-designer .eyes { animation-delay: 2.4s; }
+.mo-art .mfig-analyst .eyes { animation-delay: 3.3s; }
+.mo-art .ring { animation: mo-glow 2.4s ease-in-out infinite; }
+.mo-art .boss-arm { transform-box: fill-box; transform-origin: 95% 95%; animation: mo-point 2.6s ease-in-out infinite; }
+.boss-talking .mo-art .boss-arm { animation-duration: 0.7s; }
+.mo-art .mouth { transform-box: fill-box; transform-origin: center; }
+.boss-talking .mo-art .mouth { animation: mo-talk 0.22s ease-in-out infinite alternate; }
+
+@keyframes mo-typing { 50% { transform: translateY(-1.6px); } }
+@keyframes mo-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes mo-glow { 50% { opacity: 0.55; } }
+@keyframes mo-point { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-14deg); } }
+@keyframes mo-talk { to { transform: scaleY(2.2); } }
+@keyframes mo-pulse { 50% { box-shadow: 0 0 0 5px rgba(195, 154, 87, 0.3); } }
+@keyframes mo-pop { from { transform: translate(-50%, calc(-100% - 34px)) scale(0.8); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mo-art *, .mo-tag, .mo-say { animation: none !important; }
+}
+
+/* المكتب بالواجهة الرئيسية */
+.ai-office-home {
+  margin: 8px 0 22px;
+  padding: 18px;
+  border: 1px solid var(--v2-border);
+  border-radius: var(--v2-radius-lg);
+  background: linear-gradient(180deg, #f4f1ea 0%, #ffffff 60%);
+}
+
+.ai-office-home-head { margin-bottom: 12px; }
+.ai-office-home-head h3 { margin: 4px 0 6px; font-size: 20px; color: var(--v2-primary); }

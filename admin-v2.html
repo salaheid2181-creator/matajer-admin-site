@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="favicon.png" />
 
   <link rel="stylesheet" href="admin-v2.css?v=34" />
-  <link rel="stylesheet" href="ai-office.css?v=1" />
+  <link rel="stylesheet" href="ai-office.css?v=2" />
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -121,7 +121,6 @@
         <button id="navOrders" class="tab-btn" onclick="showAdminTab('ordersTab', this); loadOrdersForAdmin();">الطلبات</button>
         <button id="navStats" class="tab-btn" onclick="showAdminTab('statsTab', this); loadAdminStats();">الإحصائيات</button>
         <button id="navUsers" class="tab-btn" onclick="showAdminTab('usersTab', this); loadUsersForAdmin();">المشتركين</button>
-        <button id="navAiOffice" class="tab-btn" onclick="showAdminTab('aiOfficeTab', this); openAiOffice();">المكتب الذكي</button>
       </nav>
 
       <div class="sidebar-footer">
@@ -159,6 +158,16 @@
     </div>
   </div>
   <div id="bulkTranslationMessage" class="bulk-translation-message"></div>
+
+  <!-- المكتب الذكي: أول شي بالواجهة الرئيسية -->
+  <div class="ai-office-home">
+    <div class="ai-office-home-head">
+      <span class="admin-section-kicker">الذكاء الاصطناعي</span>
+      <h3>المكتب الذكي</h3>
+      <p class="hint">كبوس على أي حدا بالمكتب ليشتغل. المدير بالنص بيطلّع الخطة، والفريق عالجناب بيكتب ويصمّم ويحلّل. النشر بيضل بإيدك.</p>
+    </div>
+    <div id="aiOfficeRoot"></div>
+  </div>
 
   <div class="system-stats-row">
     <div class="system-stat-card">
@@ -1503,17 +1512,6 @@
       <div id="usersList" class="users-list">جاري تحميل المشتركين...</div>
     </section>
 
-<!-- AI OFFICE -->
-    <section id="aiOfficeTab" class="admin-card hidden">
-      <div class="section-title-row store-section-head admin-unified-head">
-        <div>
-          <span class="admin-section-kicker">الذكاء الاصطناعي</span>
-          <h2>المكتب الذكي</h2>
-          <p class="hint">فريق تسويق بيشتغل على معلومات المحلات والمنتجات الحقيقية. بيجهّز الخطط والبوستات والتصاميم والإشعارات، والنشر بيضل بإيدك.</p>
-        </div>
-      </div>
-      <div id="aiOfficeRoot"></div>
-    </section>
       </div>
     </main>
 
@@ -1559,6 +1557,7 @@
     });
   </script>
   <script src="admin-v2.js?v=33"></script>
-  <script src="ai-office.js?v=1"></script>
+  <script src="ai-office-scene.js?v=1"></script>
+  <script src="ai-office.js?v=2"></script>
 </body>
 </html>

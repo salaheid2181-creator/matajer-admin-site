@@ -175,6 +175,7 @@
         '<p class="ai-msg" id="aiKeyMsg"></p>' +
       '</details>' +
 
+      '<div id="aiOfficeScene"></div>' +
       '<div class="ai-team" id="aiTeam"></div>' +
 
       '<div class="ai-task-card">' +
@@ -208,6 +209,16 @@
       if (btn) selectAgent(btn.dataset.agent);
     });
 
+    // المشهد المرسوم (المدير بالنص والطاولات عالجناب). إذا اشتغل، منخبّي الكروت.
+    if (window.MatajerOfficeScene) {
+      window.MatajerOfficeScene.mount($("aiOfficeScene"), function (key) {
+        selectAgent(key);
+        const card = document.querySelector(".ai-task-card");
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      team.style.display = "none";
+    }
+
     $("aiQuick").addEventListener("click", function (event) {
       const btn = event.target.closest("button[data-quick]");
       if (!btn) return;
@@ -235,6 +246,8 @@
     document.querySelectorAll("#aiTeam .ai-agent").forEach(function (el) {
       el.classList.toggle("active", el.dataset.agent === agent.key);
     });
+
+    if (window.MatajerOfficeScene) window.MatajerOfficeScene.select(agent.key);
 
     $("aiTaskTitle").textContent = "مهمة لـ " + agent.name;
     $("aiTaskInput").placeholder = agent.placeholder;
@@ -305,6 +318,16 @@
     setMsg("aiRunMsg", agent.name + " عم يشتغل...", "");
 
     const request = $("aiTaskInput").value.trim();
+    const scene = window.MatajerOfficeScene;
+    if (scene) {
+      scene.busy(agent.key);
+      scene.say(
+        agent.key === "marketing_manager"
+          ? "خلّيني حضّر الخطة…"
+          : "يلا يا " + agent.name + "، " + (request ? "«" + request.slice(0, 60) + (request.length > 60 ? "…" : "") + "»" : "شوف شو لازم لهالأسبوع"),
+        0
+      );
+    }
     try {
       const data = await callOffice({
         action: "task",
@@ -314,11 +337,19 @@
       });
       $("aiRefreshCtx").checked = false;
       setMsg("aiRunMsg", "خلص ✓", "ok");
+      if (scene) {
+        scene.done(agent.key);
+        scene.say("عفاك! الشغل جاهز تحت 👇", 4000);
+      }
       updateUsage(data.usedToday, data.dailyLimit);
       renderResult(agent.key, data.result, request);
       loadHistory();
     } catch (error) {
       setMsg("aiRunMsg", errorText(error), "error");
+      if (scene) {
+        scene.idle();
+        scene.say("في مشكلة: " + errorText(error).slice(0, 80), 6000);
+      }
     } finally {
       state.busy = false;
       btn.disabled = false;
@@ -780,4 +811,19 @@
     loadStatus();
     loadHistory();
   };
+
+  // المكتب صار بالواجهة الرئيسية: منفتحو لحالو أول ما يتأكد تسجيل دخول الأدمن.
+  let opened = false;
+  function openWhenReady(user) {
+    if (opened || !user || !$("aiOfficeRoot")) return;
+    opened = true;
+    window.openAiOffice();
+  }
+  if (typeof auth !== "undefined" && auth && typeof auth.onAuthStateChanged === "function") {
+    auth.onAuthStateChanged(openWhenReady);
+  } else if (document.readyState !== "loading") {
+    renderShell();
+  } else {
+    document.addEventListener("DOMContentLoaded", renderShell);
+  }
 })();

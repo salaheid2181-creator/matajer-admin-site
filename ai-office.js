@@ -187,7 +187,7 @@
         '<div class="ai-voice-row">' +
           '<button type="button" class="ai-mic" id="aiVoiceMic" aria-label="احكي">🎤</button>' +
           '<input type="text" id="aiVoiceInput" maxlength="1000" placeholder="احكي أو اكتب للمدير…" />' +
-          '<button type="button" class="ai-primary-btn" id="aiVoiceSend">ابعت</button>' +
+          '<button type="button" class="ai-primary-btn" id="aiVoiceSend">إرسال</button>' +
         '</div>' +
         '<p class="ai-msg" id="aiVoiceMsg"></p>' +
       '</div>' +
@@ -889,6 +889,9 @@
   async function sendToManager(text) {
     text = String(text || "").trim();
     if (!text || voice.busy) return;
+    if (voice.listening && voice.recognizer) {
+      try { voice.recognizer.abort(); } catch (_) { /* مش مهم */ }
+    }
     voice.busy = true;
     stopSpeaking();
     $("aiVoiceInput").value = "";
@@ -972,12 +975,20 @@
     rec.maxAlternatives = 1;
     voice.recognizer = rec;
     let finalText = "";
+    let baseText = ""; // اللي كان مكتوب قبل ما تكبس المايك (منكمّل عليه)
+
+    function setMicLook(on) {
+      mic.classList.toggle("on", on);
+      mic.textContent = on ? "⏹️" : "🎤";
+      mic.setAttribute("aria-label", on ? "وقّف التسجيل" : "احكي");
+    }
 
     rec.onstart = function () {
       voice.listening = true;
       finalText = "";
-      mic.classList.add("on");
-      setMsg("aiVoiceMsg", "عم يسمعك… احكي وبس تخلص بيوقف لحالو.", "");
+      baseText = input.value.trim();
+      setMicLook(true);
+      setMsg("aiVoiceMsg", "عم يسمعك… احكي، وكبوس ⏹️ لما تخلص.", "");
       if (window.MatajerOfficeScene) window.MatajerOfficeScene.listen(true);
     };
     rec.onresult = function (event) {
@@ -986,7 +997,7 @@
         const t = event.results[i][0].transcript;
         if (event.results[i].isFinal) finalText += t; else interim += t;
       }
-      input.value = (finalText + " " + interim).trim();
+      input.value = [baseText, finalText, interim].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
     };
     rec.onerror = function (event) {
       const why = {
@@ -998,20 +1009,25 @@
       }[event.error] || "صار خطأ بالمايك (" + event.error + ").";
       setMsg("aiVoiceMsg", why, "error");
     };
+    // ما منبعت لحالنا: الكلام بيضل بالخانة، بتراجعو وبتصلّحو، وبتكبس «إرسال»
     rec.onend = function () {
       voice.listening = false;
-      mic.classList.remove("on");
+      setMicLook(false);
       if (window.MatajerOfficeScene) window.MatajerOfficeScene.listen(false);
-      const text = (finalText || input.value).trim();
-      if (text) sendToManager(text);
-      else if (!$("aiVoiceMsg").classList.contains("error")) setMsg("aiVoiceMsg", "", "");
+      if (input.value.trim()) {
+        setMsg("aiVoiceMsg", "راجع الكلام، صلّحو إذا بدك، وكبوس «إرسال». (أو 🎤 لتكمّل حكي)", "");
+        input.focus();
+        const end = input.value.length;
+        try { input.setSelectionRange(end, end); } catch (_) { /* مش مهم */ }
+      } else if (!$("aiVoiceMsg").classList.contains("error")) {
+        setMsg("aiVoiceMsg", "", "");
+      }
     };
 
     mic.addEventListener("click", function () {
       if (voice.listening) { rec.stop(); return; }
       if (voice.busy) return;
       stopSpeaking();
-      input.value = "";
       setMsg("aiVoiceMsg", "", "");
       try { rec.start(); } catch (_) { /* كان شغّال */ }
     });

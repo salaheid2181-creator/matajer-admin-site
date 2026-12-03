@@ -169,7 +169,7 @@
           '<li>انسخ المفتاح وحطّو هون وكبوس حفظ. المفتاح بيتخزّن عالسيرفر وما بيطلع بالمتصفح ولا بالتطبيق.</li>' +
         '</ol>' +
         '<div class="ai-key-row">' +
-          '<input id="aiKeyInput" type="password" autocomplete="off" placeholder="الصق مفتاح Gemini هون (AIza...)" />' +
+          '<input id="aiKeyInput" type="password" autocomplete="off" placeholder="الصق مفتاح Gemini هون (AQ.… أو AIza…)" />' +
           '<button class="ai-primary-btn" type="button" id="aiKeySave">حفظ المفتاح</button>' +
         '</div>' +
         '<p class="ai-msg" id="aiKeyMsg"></p>' +

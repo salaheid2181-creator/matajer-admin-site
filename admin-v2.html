@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="favicon.png" />
 
   <link rel="stylesheet" href="admin-v2.css?v=35" />
-  <link rel="stylesheet" href="ai-office.css?v=4" />
+  <link rel="stylesheet" href="ai-office.css?v=5" />
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -122,6 +122,7 @@
         <button id="navOrders" class="tab-btn" onclick="showAdminTab('ordersTab', this); loadOrdersForAdmin();">الطلبات</button>
         <button id="navStats" class="tab-btn" onclick="showAdminTab('statsTab', this); loadAdminStats();">الإحصائيات</button>
         <button id="navUsers" class="tab-btn" onclick="showAdminTab('usersTab', this); loadUsersForAdmin();">المشتركين</button>
+        <button id="navMerchants" class="tab-btn" onclick="showAdminTab('merchantsTab', this); openMerchantPortalAdmin();">بوابة المحلات</button>
       </nav>
 
       <div class="sidebar-footer">
@@ -1513,6 +1514,22 @@
       <div id="usersList" class="users-list">جاري تحميل المشتركين...</div>
     </section>
 
+<!-- MERCHANT PORTAL -->
+    <section id="merchantsTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">المحلات</span>
+          <h2>بوابة المحلات</h2>
+          <p class="hint">صاحب كل محل بينزّل منتجاتو لحالو. إنت بتوافق عالمنتجات الجديدة، وبتحدّد الحد، وبتفتح الحسابات.</p>
+        </div>
+        <div class="admin-head-actions">
+          <button class="refresh-btn" type="button" onclick="openMerchantPortalAdmin()">تحديث</button>
+        </div>
+      </div>
+      <p id="mpMsg" class="hint"></p>
+      <div id="merchantPortalRoot"></div>
+    </section>
+
       </div>
     </main>
 
@@ -1560,5 +1577,6 @@
   <script src="admin-v2.js?v=34"></script>
   <script src="ai-office-scene.js?v=2"></script>
   <script src="ai-office.js?v=6"></script>
+  <script src="merchant-admin.js?v=1"></script>
 </body>
 </html>

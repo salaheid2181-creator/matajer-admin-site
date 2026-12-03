@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>متاجر غروب · بوابة المحلات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=Readex+Pro:wght@400;500;600&display=swap" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="stylesheet" href="merchant.css?v=1" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+</head>
+<body>
+  <header class="m-top">
+    <div class="m-brand">
+      <img src="favicon.png" alt="" />
+      <div><strong id="mStoreName">متاجر غروب</strong><small>بوابة المحلات</small></div>
+    </div>
+    <button type="button" class="m-ghost" id="mLogout" hidden>خروج</button>
+  </header>
+
+  <main class="m-main">
+    <!-- الدخول -->
+    <section id="mLogin" class="m-card" hidden>
+      <h1>أهلا فيك</h1>
+      <p class="m-muted">فوت بحساب محلّك. الحساب بتاخدو من متاجر غروب.</p>
+      <form id="mLoginForm">
+        <label>الإيميل<input type="email" id="mEmail" autocomplete="username" required /></label>
+        <label>كلمة السر<input type="password" id="mPassword" autocomplete="current-password" required /></label>
+        <button type="submit" class="m-primary" id="mLoginBtn">فوت</button>
+        <p class="m-msg" id="mLoginMsg"></p>
+      </form>
+    </section>
+
+    <!-- الرئيسية -->
+    <section id="mHome" hidden>
+      <div class="m-card m-limit">
+        <div class="m-row"><span>منتجاتك</span><strong id="mUsed">—</strong></div>
+        <div class="m-bar"><div id="mBarFill"></div></div>
+        <p class="m-muted" id="mLimitText"></p>
+      </div>
+
+      <div class="m-stats">
+        <div><strong id="mOrdersMonth">—</strong><span>طلبات هالشهر</span></div>
+        <div><strong id="mOrdersTotal">—</strong><span>كل الطلبات</span></div>
+      </div>
+      <p class="m-muted m-small">الطلبات من الزباين المسجّلين بالتطبيق.</p>
+
+      <button type="button" class="m-primary m-big" id="mAddBtn">+ زيد منتج</button>
+      <p class="m-msg" id="mHomeMsg"></p>
+
+      <div class="m-filter">
+        <button type="button" data-filter="all" class="on">الكل</button>
+        <button type="button" data-filter="pending">بانتظار الموافقة</button>
+        <button type="button" data-filter="hidden">مخبّى</button>
+      </div>
+      <div id="mList" class="m-list"></div>
+    </section>
+
+    <!-- زيادة / تعديل منتج -->
+    <section id="mForm" class="m-card" hidden>
+      <div class="m-row"><h2 id="mFormTitle">زيد منتج</h2><button type="button" class="m-ghost" id="mFormClose">✕</button></div>
+
+      <div id="mPhotosBox">
+        <label class="m-photo-drop" for="mPhotos">
+          <span>📷</span><b>صوّر المنتج أو اختار صور</b><small>لحد 6 صور. الأولى هي الرئيسية.</small>
+        </label>
+        <input type="file" id="mPhotos" accept="image/*" multiple hidden />
+        <div class="m-thumbs" id="mThumbs"></div>
+      </div>
+
+      <label>اسم المنتج<input type="text" id="fTitle" maxlength="140" /></label>
+      <div class="m-two">
+        <label>السعر<input type="text" id="fPrice" inputmode="decimal" maxlength="20" /></label>
+        <label>العملة<select id="fCurrency"><option value="USD">$ دولار</option><option value="LBP">ل.ل. ليرة</option></select></label>
+      </div>
+      <div id="fWhereBox">
+        <label class="m-check"><input type="checkbox" id="fOffer" /> هيدا عرض (بيطلع بقسم العروض)</label>
+        <label id="fSectionLabel">القسم<select id="fSection"></select></label>
+        <label id="fGroupLabel" hidden>المجموعة<select id="fGroup"></select></label>
+      </div>
+
+      <button type="button" class="m-ai" id="fAi">✨ خلّي المكتب الذكي يكتب الوصف</button>
+      <label>الوصف<textarea id="fDesc" rows="3" maxlength="2000"></textarea></label>
+      <details class="m-en">
+        <summary>بالإنكليزي (اختياري)</summary>
+        <label>Name<input type="text" id="fTitleEn" maxlength="140" dir="ltr" /></label>
+        <label>Description<textarea id="fDescEn" rows="3" maxlength="2000" dir="ltr"></textarea></label>
+      </details>
+
+      <button type="button" class="m-primary m-big" id="fSubmit">ابعت للمراجعة</button>
+      <p class="m-msg" id="fMsg"></p>
+    </section>
+
+    <p class="m-loading" id="mLoading">عم يحمّل…</p>
+  </main>
+
+  <script src="firebase-config.js"></script>
+  <script src="merchant.js?v=1"></script>
+</body>
+</html>

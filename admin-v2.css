@@ -2487,3 +2487,32 @@ select:focus {
 button, input, select, textarea {
   font-family: inherit;
 }
+
+/* زر ✕ لتسكير القائمة — بيبيّن بس عالشاشات الضيقة */
+.sidebar-close-btn {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sidebar-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(244, 241, 234, 0.35);
+    background: rgba(244, 241, 234, 0.12);
+    color: #F4F1EA;
+    font-size: 16px;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .system-sidebar.open {
+    box-shadow: -12px 0 30px rgba(0, 0, 0, 0.25);
+  }
+}

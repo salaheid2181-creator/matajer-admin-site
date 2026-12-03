@@ -6226,6 +6226,18 @@ function toggleSystemSidebar() {
   sidebar.classList.toggle("open");
 }
 
+function closeSystemSidebar() {
+  const sidebar = document.getElementById("systemSidebar");
+  if (sidebar) sidebar.classList.remove("open");
+}
+
+// عالشاشات الضيقة (تلفون أو نافذة صغيرة): القائمة بتتسكّر لحالها أول ما تختار قسم،
+// حتى ما تضل فوق الصفحة وتغطي المحتوى.
+document.addEventListener("click", function (e) {
+  if (window.innerWidth > 900) return;
+  if (e.target.closest("#systemSidebar .tab-btn")) closeSystemSidebar();
+});
+
 document.addEventListener("click", function (e) {
   const sidebar = document.getElementById("systemSidebar");
   if (!sidebar) return;

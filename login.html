@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل الدخول · متاجر غروب</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=Readex+Pro:wght@400;500;600;700&display=swap" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+
+  <style>
+    :root {
+      --primary: #0E3B3A;
+      --primary-dark: #082826;
+      --bg: #f4f5f8;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #76808f;
+      --border: #e6e8ee;
+      --soft: #EEF4F2;
+      --shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Readex Pro', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      direction: rtl;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      margin: 20px;
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 32px 28px;
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .brand-mark {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: #0E3B3A;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-mark svg {
+      width: 44px;
+      height: 35px;
+    }
+
+    .login-brand h1 {
+      margin: 0;
+      font-family: 'El Messiri', 'Readex Pro', serif;
+      font-size: 28px;
+      line-height: 1.1;
+      color: #0E3B3A;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    .login-brand p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .login-field {
+      margin-bottom: 16px;
+    }
+
+    .login-field label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .login-field input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      font-size: 14px;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    .login-field input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .login-btn:hover { background: var(--primary-dark); }
+
+    .login-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .login-message {
+      margin-top: 14px;
+      font-size: 13px;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .login-message.error { color: #c0392b; }
+    .login-message.info { color: var(--muted); }
+  </style>
+</head>
+
+<body>
+
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-mark"><svg class="brand-arches" viewBox="8 22 84 66" aria-hidden="true"><path d="M16 84V56A27.2 27.2 0 0 1 33 30.8A27.2 27.2 0 0 1 50 56V84M50 56A27.2 27.2 0 0 1 67 30.8A27.2 27.2 0 0 1 84 56V84" fill="none" stroke="#C39A57" stroke-width="8"/><path d="M60 84V62A11.2 11.2 0 0 1 67 51.6A11.2 11.2 0 0 1 74 62V84Z" fill="#F4F1EA"/></svg></div>
+      <div>
+        <h1>متاجر</h1>
+        <p>MATAJER GROUP · لوحة التحكم</p>
+      </div>
+    </div>
+
+    <form id="loginForm">
+      <div class="login-field">
+        <label for="loginEmail">البريد الإلكتروني</label>
+        <input type="email" id="loginEmail" autocomplete="username" required />
+      </div>
+
+      <div class="login-field">
+        <label for="loginPassword">كلمة المرور</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" required />
+      </div>
+
+      <button type="submit" class="login-btn" id="loginSubmitBtn">تسجيل الدخول</button>
+
+      <div class="login-message" id="loginMessage"></div>
+    </form>
+  </div>
+
+  <script>
+    function setLoginMessage(text, type) {
+      const el = document.getElementById("loginMessage");
+      el.textContent = text || "";
+      el.className = "login-message" + (type ? " " + type : "");
+    }
+
+    function translateLoginError(code) {
+      switch (code) {
+        case "auth/invalid-email":
+          return "صيغة البريد الإلكتروني غير صحيحة";
+        case "auth/user-disabled":
+          return "هذا الحساب معطل";
+        case "auth/user-not-found":
+        case "auth/wrong-password":
+        case "auth/invalid-credential":
+          return "البريد الإلكتروني أو كلمة المرور غير صحيحة";
+        case "auth/too-many-requests":
+          return "محاولات كثيرة، حاول لاحقًا";
+        default:
+          return "صار خطأ أثناء تسجيل الدخول، حاول مرة ثانية";
+      }
+    }
+
+    async function verifyAdminAndProceed(user) {
+      try {
+        const userDoc = await db.collection("users").doc(user.uid).get();
+        const role = userDoc.exists ? userDoc.data().role : null;
+
+        if (role === "admin") {
+          window.location.replace("admin-v2.html");
+          return;
+        }
+      } catch (error) {}
+
+      await auth.signOut();
+      setLoginMessage("ما عندك صلاحية دخول هالنظام", "error");
+    }
+
+    auth.onAuthStateChanged(function (user) {
+      if (user) {
+        verifyAdminAndProceed(user);
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const submitBtn = document.getElementById("loginSubmitBtn");
+
+      setLoginMessage("", "");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جاري تسجيل الدخول...";
+
+      try {
+        const credential = await auth.signInWithEmailAndPassword(email, password);
+        setLoginMessage("تم تسجيل الدخول، جاري التحقق من الصلاحية...", "info");
+        await verifyAdminAndProceed(credential.user);
+      } catch (error) {
+        setLoginMessage(translateLoginError(error.code), "error");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "تسجيل الدخول";
+      }
+    });
+  </script>
+
+</body>
+</html>

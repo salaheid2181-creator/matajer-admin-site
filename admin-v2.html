@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Matajer Group · لوحة التحكم</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=Readex+Pro:wght@400;500;600;700&display=swap" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+
+  <link rel="stylesheet" href="admin-v2.css?v=34" />
+  <link rel="stylesheet" href="ai-office.css?v=1" />
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+
+  <style>
+    .auto-fields-note {
+      margin: 12px 0 18px;
+      padding: 14px 16px;
+      border-radius: var(--v2-radius-lg);
+      background: var(--v2-bg);
+      border: 1px solid var(--v2-border);
+    }
+    .auto-fields-note strong { display: block; margin-bottom: 6px; color: var(--v2-text); }
+    .product-image-upload-box {
+      margin: 12px 0 18px;
+      padding: 12px;
+      border: 1px solid var(--v2-border);
+      border-radius: var(--v2-radius-lg);
+      background: var(--v2-card);
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .product-image-upload-box.hidden { display: none; }
+    .product-image-upload-box img {
+      width: 110px;
+      height: 110px;
+      object-fit: contain;
+      background: var(--v2-bg);
+      border-radius: var(--v2-radius-lg);
+      border: 1px solid var(--v2-border);
+    }
+    .product-image-upload-info { display: grid; gap: 6px; font-size: 14px; }
+    #productImageFile { padding: 12px; background: var(--v2-bg); }
+    @media (max-width: 600px) {
+      .product-image-upload-box { align-items: flex-start; }
+      .product-image-upload-box img { width: 92px; height: 92px; }
+    }
+    .product-detail-images-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0 0 18px;
+    }
+    .product-detail-image-item {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      border-radius: var(--v2-radius-lg);
+      border: 1px solid var(--v2-border);
+      background: var(--v2-bg);
+      overflow: hidden;
+    }
+    .product-detail-image-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .product-detail-image-remove {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: none;
+      border-radius: 999px;
+      background: var(--v2-danger-solid-bg);
+      color: var(--v2-danger-solid-text);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    body.auth-checking { display: none; }
+  </style>
+</head>
+
+<body class="auth-checking">
+
+  <div class="system-layout">
+
+    <aside class="system-sidebar" id="systemSidebar">
+      <div class="system-brand">
+        <div class="brand-mark"><svg class="brand-arches" viewBox="8 22 84 66" aria-hidden="true"><path d="M16 84V56A27.2 27.2 0 0 1 33 30.8A27.2 27.2 0 0 1 50 56V84M50 56A27.2 27.2 0 0 1 67 30.8A27.2 27.2 0 0 1 84 56V84" fill="none" stroke="#C39A57" stroke-width="8"/><path d="M60 84V62A11.2 11.2 0 0 1 67 51.6A11.2 11.2 0 0 1 74 62V84Z" fill="#F4F1EA"/></svg></div>
+        <div>
+          <h1>متاجر</h1>
+          <p>MATAJER GROUP</p>
+        </div>
+      </div>
+
+      <nav class="system-nav">
+        <button id="navDashboard" class="tab-btn active" onclick="showAdminTab('dashboardTab', this); loadAdminStats();">لوحة التحكم</button>
+        <button id="navProducts" class="tab-btn" onclick="showAdminTab('productTab', this)">المنتجات</button>
+        <button id="navAllProducts" class="tab-btn" onclick="showAdminTab('allProductsTab', this); loadAllProductsForAdmin();">كل المنتجات</button>
+        <button id="navOffers" class="tab-btn" onclick="showAdminTab('offersTab', this); loadOfferSectionsForSelectedStore(); loadOffersForAdmin();">العروض</button>
+        <button id="navStores" class="tab-btn" onclick="showAdminTab('storeTab', this)">المتاجر</button>
+        <button id="navSections" class="tab-btn" onclick="showAdminTab('sectionsTab', this); loadSectionsManagerForStore();">أقسام المتاجر</button>
+        <button id="navBanners" class="tab-btn" onclick="showAdminTab('bannerTab', this)">السلايدر</button>
+        <button id="navNotifications" class="tab-btn" onclick="showAdminTab('notificationTab', this)">الإشعارات</button>
+        <button id="navOrders" class="tab-btn" onclick="showAdminTab('ordersTab', this); loadOrdersForAdmin();">الطلبات</button>
+        <button id="navStats" class="tab-btn" onclick="showAdminTab('statsTab', this); loadAdminStats();">الإحصائيات</button>
+        <button id="navUsers" class="tab-btn" onclick="showAdminTab('usersTab', this); loadUsersForAdmin();">المشتركين</button>
+        <button id="navAiOffice" class="tab-btn" onclick="showAdminTab('aiOfficeTab', this); openAiOffice();">المكتب الذكي</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="index.html" target="_blank" rel="noopener noreferrer">فتح الموقع</a>
+      </div>
+    </aside>
+
+    <main class="system-main">
+      <header class="system-topbar">
+        <button class="mobile-menu-btn" type="button" onclick="toggleSystemSidebar()">☰</button>
+        <div>
+          <h2>متاجر غروب · لوحة التحكم</h2>
+          <p>نسخة إدارة احترافية مستقلة - قابلة للتحويل لاحقًا إلى Windows</p>
+        </div>
+        <div class="topbar-status">
+          <span class="status-dot"></span>
+          Connected to Firebase
+        </div>
+      </header>
+
+      <div class="system-content">
+        <!-- DASHBOARD -->
+<section id="dashboardTab" class="admin-card dashboard-card">
+  <div class="dashboard-hero">
+    <div>
+      <span class="system-badge">Admin Dashboard v2</span>
+      <h2>لوحة التحكم الرئيسية</h2>
+      <p>نظرة سريعة على أداء منصّة متاجر غروب والمحلات والمشتركين.</p>
+    </div>
+    <div class="dashboard-hero-actions">
+      <button class="refresh-btn" type="button" onclick="loadAdminStats()">تحديث الإحصائيات</button>
+      <button class="refresh-btn translate-all-btn" type="button" onclick="translateAllMissingContent()">
+        ✨ ترجمة كل البيانات الناقصة
+      </button>
+    </div>
+  </div>
+  <div id="bulkTranslationMessage" class="bulk-translation-message"></div>
+
+  <div class="system-stats-row">
+    <div class="system-stat-card">
+      <span>المتاجر</span>
+      <strong id="statsStoresCountDash" data-stat="statsStoresCount">0</strong>
+      <small>كل المتاجر المسجلة</small>
+    </div>
+
+    <div class="system-stat-card">
+      <span>المنتجات</span>
+      <strong id="statsProductsCountDash" data-stat="statsProductsCount">0</strong>
+      <small>كل المنتجات داخل المتاجر</small>
+    </div>
+
+    <div class="system-stat-card">
+      <span>المشتركين</span>
+      <strong id="statsUsersCountDash" data-stat="statsUsersCount">0</strong>
+      <small>حسابات المستخدمين</small>
+    </div>
+
+    <div class="system-stat-card">
+      <span>زوار مختلفين</span>
+      <strong id="statsUniqueVisitorsCount">0</strong>
+      <small>حسب visitorId</small>
+    </div>
+
+    <div class="system-stat-card">
+      <span>زيارات الموقع</span>
+      <strong id="statsSiteVisitsCount">0</strong>
+      <small>كل دخول للموقع</small>
+    </div>
+
+    <div class="system-stat-card">
+      <span>إجمالي ضغطات الطلب (زوار + مسجّلين)</span>
+      <strong id="statsWhatsappOrdersCountDash" data-stat="statsWhatsappOrdersCount">0</strong>
+      <small>ضغطات الطلب</small>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="dashboard-panel">
+      <h3>مختصر المتاجر</h3>
+      <p>افتح صفحة الإحصائيات لعرض كل متجر كبطاقة مستقلة فيها اليوم، الأسبوع، الشهر، والسنة.</p>
+      <button class="soft-btn" type="button" onclick="showAdminTab('statsTab', document.getElementById('navStats')); loadAdminStats();">
+        فتح إحصائيات المتاجر
+      </button>
+    </div>
+
+    <div class="dashboard-panel">
+      <h3>إدارة المحتوى</h3>
+      <p>أضف متاجر، منتجات، سلايدر، وإشعارات من نفس النظام بدون الدخول إلى Firebase.</p>
+      <button class="soft-btn" type="button" onclick="showAdminTab('productTab', document.getElementById('navProducts'));">
+        إضافة منتج جديد
+      </button>
+    </div>
+
+    <div class="dashboard-panel">
+      <h3>المشتركين</h3>
+      <p>تابع المشتركين، تاريخ التسجيل، وآخر تسجيل دخول داخل صفحة المشتركين.</p>
+      <button class="soft-btn" type="button" onclick="showAdminTab('usersTab', document.getElementById('navUsers')); loadUsersForAdmin();">
+        عرض المشتركين
+      </button>
+    </div>
+  </div>
+</section>
+
+        <!-- ADD PRODUCT -->
+    <section id="productTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">إدارة المحتوى</span>
+          <h2>المنتجات</h2>
+          <p class="hint">أضف منتجًا جديدًا داخل المتجر والقسم والمجموعة المناسبة، وكل الحقول التقنية تُدار تلقائيًا.</p>
+        </div>
+        <div class="admin-head-actions">
+          <button class="soft-btn" type="button" onclick="showAdminTab('allProductsTab', document.getElementById('navAllProducts')); loadAllProductsForAdmin();">⚙️ إدارة كل المنتجات</button>
+        </div>
+      </div>
+
+      <div class="store-mode-switch single-context-switch" aria-label="إضافة منتج">
+        <button class="store-mode-btn active" type="button">➕ إضافة منتج جديد</button>
+        <button class="store-mode-btn" type="button" onclick="showAdminTab('allProductsTab', document.getElementById('navAllProducts')); loadAllProductsForAdmin();">⚙️ إدارة المنتجات</button>
+      </div>
+
+      <div class="store-mode-card unified-form-card">
+      <p class="hint small-hint">
+        مسار الحفظ يتحدد تلقائيًا حسب المتجر والقسم والمجموعة التي تختارها.
+      </p>
+
+      <form id="productForm">
+
+        <label>اختر المتجر</label>
+        <select id="productStoreId" required>
+          <option value="">جاري تحميل المتاجر...</option>
+        </select>
+
+        <label>اختر القسم داخل المتجر</label>
+        <select id="productSectionId">
+          <option value="">بدون قسم / تحميل الأقسام...</option>
+        </select>
+
+        <label>اختر المجموعة / الموديل للمرجع فقط</label>
+        <select id="productGroupId">
+          <option value="">بدون مجموعة / اختر قسم أولاً</option>
+        </select>
+
+        <p class="hint">
+          إذا اخترت مجموعة، سينضاف المنتج داخل:
+          stores / storeId / sections / sectionId / groups / groupId / products
+          <br>
+          وإذا تركت المجموعة فارغة، سينضاف داخل القسم مباشرة.
+        </p>
+
+        <label>اسم المنتج بالعربي</label>
+        <input id="productTitle" type="text" placeholder="مثال: سماعة بلوتوث" required />
+
+        <div class="translation-action-row compact">
+          <button
+            class="translate-btn"
+            type="button"
+            data-translate-pairs="productTitle:productTitleEn"
+            data-translate-message="productTitleTranslationMessage"
+          >
+            ✨ ترجمة اسم المنتج
+          </button>
+          <span id="productTitleTranslationMessage" class="translation-status"></span>
+        </div>
+
+        <label>اسم المنتج بالإنكليزي</label>
+        <input id="productTitleEn" type="text" placeholder="تظهر ترجمة الاسم هنا ويمكنك تعديلها" />
+
+        <label>الوصف بالعربي</label>
+        <textarea id="productDescription" placeholder="اكتب وصف المنتج" required></textarea>
+
+        <div class="translation-action-row compact">
+          <button
+            class="translate-btn"
+            type="button"
+            data-translate-pairs="productDescription:productDescriptionEn"
+            data-translate-message="productDescriptionTranslationMessage"
+          >
+            ✨ ترجمة وصف المنتج
+          </button>
+          <span id="productDescriptionTranslationMessage" class="translation-status"></span>
+        </div>
+
+        <label>الوصف بالإنكليزي</label>
+        <textarea id="productDescriptionEn" placeholder="تظهر ترجمة الوصف هنا ويمكنك تعديلها"></textarea>
+
+        <label>السعر</label>
+        <input id="productPrice" type="text" placeholder="مثال: 5 أو 500000 أو حسب الطلب" required />
+
+        <label>العملة</label>
+        <select id="productCurrency" required>
+          <option value="LBP">ليرة لبنانية L.L.</option>
+          <option value="USD">دولار $</option>
+          <option value="TEXT">نص / حسب الطلب</option>
+        </select>
+
+        <label>نوع زر المنتج</label>
+        <select id="productButtonType" required>
+          <option value="store_default">استخدام إعداد المتجر</option>
+          <option value="cart">إضافة للسلة — استثناء لهذا المنتج</option>
+          <option value="buy">شراء الآن — استثناء لهذا المنتج</option>
+          <option value="order">اطلب الآن — استثناء لهذا المنتج</option>
+        </select>
+
+        <p id="productButtonTypeHint" class="hint small-hint">
+          اختر المتجر أولاً ليظهر نوع الزر الافتراضي.
+        </p>
+
+        <div class="auto-fields-note">
+          <strong>النوع والقسم يُحفظان تلقائيًا ✅</strong>
+          <p class="hint small-hint">
+            ما عاد في داعي تكتب type أو category أو section. النظام يأخذها تلقائيًا من المتجر والقسم والمجموعة التي اخترتها فوق.
+          </p>
+        </div>
+
+        <div id="productAreaField">
+          <label>المنطقة</label>
+          <input id="productArea" type="text" placeholder="اتركها فارغة لاستخدام منطقة المتجر" />
+          <p id="productAreaHint" class="hint small-hint">اختر المتجر أولاً.</p>
+        </div>
+
+        <label>الصورة الرئيسية *</label>
+        <input id="productImageFile" type="file" accept="image/*" required />
+        <p class="hint small-hint">إلزامية، صورة وحدة — هاي يلي بتظهر ببطاقة المنتج بالقوائم والصفحة الرئيسية. سيتم ضغطها تلقائيًا ثم رفعها إلى Firebase Storage عند حفظ المنتج.</p>
+
+        <div id="productImagePreviewBox" class="product-image-upload-box hidden">
+          <img id="productImagePreview" alt="معاينة صورة المنتج" />
+          <div class="product-image-upload-info">
+            <span>الحجم الأصلي: <b id="productImageOriginalSize">—</b></span>
+            <span>بعد الضغط: <b id="productImageCompressedSize">—</b></span>
+            <span id="productImageUploadStatus"></span>
+          </div>
+        </div>
+
+        <label>صور إضافية / تفاصيل (اختياري)</label>
+        <input id="productDetailImagesFile" type="file" accept="image/*" multiple />
+        <p class="hint small-hint">اختياري، أكتر من صورة — بتظهر بمعرض الصور لما الزبون يفتح تفاصيل المنتج. فيك تختار كذا مرة وكل صورة رح تنضاف على يلي قبلها.</p>
+
+        <div id="productDetailImagesRow" class="product-detail-images-row"></div>
+
+        <label>ترتيب المنتج التلقائي</label>
+        <input id="productOrder" type="number" value="1" readonly />
+        <p id="productOrderStatus" class="hint small-hint">
+          اختر المتجر والقسم والمجموعة، وسيحسب النظام الرقم التالي تلقائيًا.
+        </p>
+
+        <label class="check-row">
+          <input id="productActive" type="checkbox" checked />
+          المنتج مفعل
+        </label>
+
+        <button type="submit">حفظ المنتج</button>
+        <div id="productMessage" class="message"></div>
+      </form>
+      </div>
+    </section>
+
+    <!-- ALL PRODUCTS -->
+    <section id="allProductsTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head all-products-head">
+        <div>
+          <span class="admin-section-kicker">إدارة المحتوى</span>
+          <h2>كل المنتجات</h2>
+          <p class="hint">ابحث وفلتر وعدّل أو أخفِ المنتجات من كل المتاجر بدون تغيير مسارها الأصلي داخل Firebase.</p>
+        </div>
+        <div class="admin-head-actions">
+          <button class="soft-btn" type="button" onclick="showAdminTab('productTab', document.getElementById('navProducts'));">➕ إضافة منتج</button>
+          <button class="refresh-btn" type="button" onclick="loadAllProductsForAdmin()">تحديث المنتجات</button>
+        </div>
+      </div>
+
+      <div class="all-products-summary-grid">
+        <div class="all-products-summary-card">
+          <span>كل المنتجات</span>
+          <strong id="allProductsCount">0</strong>
+        </div>
+        <div class="all-products-summary-card">
+          <span>المفعّلة</span>
+          <strong id="allProductsActiveCount">0</strong>
+        </div>
+        <div class="all-products-summary-card">
+          <span>المخفية</span>
+          <strong id="allProductsHiddenCount">0</strong>
+        </div>
+        <div class="all-products-summary-card">
+          <span>نتيجة الفلترة</span>
+          <strong id="allProductsFilteredCount">0</strong>
+        </div>
+      </div>
+
+      <div class="all-products-filters-card">
+        <div class="all-products-search-row">
+          <input
+            id="allProductsSearch"
+            type="search"
+            placeholder="ابحث بالاسم، الوصف أو رقم المنتج..."
+            oninput="applyAllProductsFilters(true)"
+          />
+          <button class="soft-btn" type="button" onclick="clearAllProductsFilters()">مسح الفلاتر</button>
+        </div>
+
+        <div class="all-products-filters-grid">
+          <div>
+            <label>المتجر</label>
+            <select id="allProductsStoreFilter" onchange="updateAllProductsDependentFilters(true); applyAllProductsFilters(true)">
+              <option value="">كل المتاجر</option>
+            </select>
+          </div>
+
+          <div>
+            <label>القسم</label>
+            <select id="allProductsSectionFilter" onchange="updateAllProductsDependentFilters(false); applyAllProductsFilters(true)" disabled>
+              <option value="">اختر متجر أولاً</option>
+            </select>
+          </div>
+
+          <div>
+            <label>المجموعة / الموديل</label>
+            <select id="allProductsGroupFilter" onchange="applyAllProductsFilters(true)" disabled>
+              <option value="">اختر قسم أولاً</option>
+            </select>
+          </div>
+
+          <div>
+            <label>الحالة</label>
+            <select id="allProductsStatusFilter" onchange="applyAllProductsFilters(true)">
+              <option value="">الكل</option>
+              <option value="active">مفعّل</option>
+              <option value="inactive">مخفي</option>
+            </select>
+          </div>
+
+          <div>
+            <label>النوع</label>
+            <select id="allProductsTypeFilter" onchange="applyAllProductsFilters(true)">
+              <option value="">الكل</option>
+              <option value="product">منتجات عادية</option>
+              <option value="offer">عروض</option>
+            </select>
+          </div>
+
+          <div>
+            <label>الترتيب</label>
+            <select id="allProductsSort" onchange="applyAllProductsFilters(true)">
+              <option value="store_name">المتجر ثم الاسم</option>
+              <option value="newest">الأحدث أولاً</option>
+              <option value="order">ترتيب المنتج</option>
+              <option value="name">الاسم</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="allProductEditPanel" class="product-edit-panel hidden">
+        <div class="product-edit-head">
+          <div>
+            <span class="system-badge product-edit-badge">تعديل منتج</span>
+            <h3 id="allProductEditHeading">تعديل المنتج</h3>
+            <p id="allProductEditLocation" class="hint small-hint"></p>
+            <small id="allProductEditPath" class="product-edit-path"></small>
+          </div>
+          <button class="soft-btn" type="button" onclick="closeAllProductEditor()">إغلاق</button>
+        </div>
+
+        <form id="allProductEditForm" onsubmit="saveAllProductEdits(event)">
+          <div class="product-edit-grid">
+            <div>
+              <label>اسم المنتج بالعربي</label>
+              <input id="allProductEditTitle" type="text" required />
+            </div>
+            <div>
+              <label>اسم المنتج بالإنكليزي</label>
+              <input id="allProductEditTitleEn" type="text" />
+            </div>
+            <div class="product-edit-wide">
+              <label>الوصف بالعربي</label>
+              <textarea id="allProductEditDescription"></textarea>
+            </div>
+            <div class="product-edit-wide">
+              <label>الوصف بالإنكليزي</label>
+              <textarea id="allProductEditDescriptionEn"></textarea>
+            </div>
+            <div>
+              <label>السعر</label>
+              <input id="allProductEditPrice" type="text" required />
+            </div>
+            <div>
+              <label>العملة</label>
+              <select id="allProductEditCurrency">
+                <option value="LBP">ليرة لبنانية L.L.</option>
+                <option value="USD">دولار $</option>
+                <option value="TEXT">نص / حسب الطلب</option>
+              </select>
+            </div>
+            <div>
+              <label>نوع زر المنتج</label>
+              <select id="allProductEditButtonType">
+                <option value="store_default">استخدام إعداد المتجر</option>
+                <option value="cart">إضافة للسلة</option>
+                <option value="buy">شراء الآن</option>
+                <option value="order">اطلب الآن</option>
+              </select>
+              <p id="allProductEditButtonHint" class="hint small-hint"></p>
+            </div>
+            <div id="allProductEditAreaField">
+              <label>المنطقة</label>
+              <input id="allProductEditArea" type="text" placeholder="اتركها فارغة لاستخدام منطقة المتجر" />
+              <p id="allProductEditAreaHint" class="hint small-hint"></p>
+            </div>
+            <div>
+              <label>ترتيب المنتج</label>
+              <input id="allProductEditOrder" type="number" min="1" value="1" />
+            </div>
+            <div class="product-edit-active-box">
+              <label class="check-row">
+                <input id="allProductEditActive" type="checkbox" checked />
+                المنتج مفعل
+              </label>
+            </div>
+          </div>
+
+          <div class="product-edit-image-box">
+            <img id="allProductEditImagePreview" alt="صورة المنتج الحالية" />
+            <div class="product-edit-image-info">
+              <label>استبدال الصورة الرئيسية (اختياري)</label>
+              <input id="allProductEditImageFile" type="file" accept="image/*" />
+              <p class="hint small-hint">إذا اخترت صورة جديدة سيتم ضغطها تلقائيًا قبل رفعها. إذا تركتها فارغة تبقى الصورة الحالية.</p>
+              <div id="allProductEditImageStatus" class="translation-status"></div>
+            </div>
+          </div>
+
+          <div class="product-edit-actions">
+            <button type="submit">حفظ التعديلات</button>
+            <button class="soft-btn" type="button" onclick="closeAllProductEditor()">إلغاء</button>
+          </div>
+          <div id="allProductEditMessage" class="message"></div>
+        </form>
+      </div>
+
+      <div id="allProductsManagerMessage" class="all-products-manager-message"></div>
+
+      <div id="allProductsList" class="admin-items-list all-products-list">
+        جاري تحميل المنتجات...
+      </div>
+
+      <div id="allProductsPagination" class="all-products-pagination"></div>
+    </section>
+
+    <!-- OFFERS MANAGEMENT -->
+    <section id="offersTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">إدارة المحتوى</span>
+          <h2>إدارة العروض</h2>
+          <p class="hint">أضف عرضًا جديدًا أو راجع العروض الحالية وعدّلها من نفس المكان.</p>
+        </div>
+      </div>
+
+      <div class="store-mode-switch" role="tablist" aria-label="إدارة العروض">
+        <button id="offerAddModeBtn" class="store-mode-btn active" type="button" onclick="setOfferMode('add')">➕ إضافة عرض جديد</button>
+        <button id="offerManageModeBtn" class="store-mode-btn" type="button" onclick="setOfferMode('manage')">⚙️ إدارة العروض</button>
+      </div>
+
+      <div id="offerAddPanel" class="store-mode-panel">
+        <div class="store-mode-card">
+          <div class="manager-head offer-form-head">
+            <div>
+              <h3 id="offerFormHeading">إضافة عرض جديد</h3>
+              <p id="offerFormHint" class="hint small-hint">العرض يُحفظ ضمن واجهة العروض التابعة للمتجر. القسم والموديل للمرجع فقط.</p>
+            </div>
+            <button id="offerCancelEditBtn" class="soft-btn hidden" type="button" onclick="cancelOfferEdit()">إلغاء التعديل</button>
+          </div>
+
+          <form id="offerForm">
+            <label>اختر المتجر</label>
+            <select id="offerStoreId" required>
+              <option value="">جاري تحميل المتاجر...</option>
+            </select>
+
+            <label>اختر القسم الأصلي للمرجع فقط</label>
+            <select id="offerSectionId">
+              <option value="">بدون قسم / تحميل الأقسام...</option>
+            </select>
+
+            <label>اختر المجموعة / الموديل للمرجع فقط</label>
+            <select id="offerGroupId">
+              <option value="">بدون مجموعة / اختر قسم أولاً</option>
+            </select>
+            <p class="hint small-hint">القسم والموديل لا ينقلان العرض إلى القسم؛ فقط نحفظهما كمرجع داخلي.</p>
+
+            <label>اسم العرض بالعربي</label>
+            <input id="offerTitle" type="text" placeholder="مثال: عرض الصيف" required />
+
+            <div class="translation-action-row">
+              <button class="translate-btn" type="button" data-translate-pairs="offerTitle:offerTitleEn" data-translate-message="offerTitleTranslationMessage">✨ ترجمة اسم العرض</button>
+              <span id="offerTitleTranslationMessage" class="translation-status"></span>
+            </div>
+
+            <label>اسم العرض بالإنكليزي</label>
+            <input id="offerTitleEn" type="text" placeholder="تظهر الترجمة هنا ويمكنك تعديلها" />
+
+            <label>وصف العرض بالعربي</label>
+            <textarea id="offerDescription" placeholder="اكتب وصف العرض" required></textarea>
+
+            <div class="translation-action-row">
+              <button class="translate-btn" type="button" data-translate-pairs="offerDescription:offerDescriptionEn" data-translate-message="offerDescriptionTranslationMessage">✨ ترجمة وصف العرض</button>
+              <span id="offerDescriptionTranslationMessage" class="translation-status"></span>
+            </div>
+
+            <label>وصف العرض بالإنكليزي</label>
+            <textarea id="offerDescriptionEn" placeholder="اختياري"></textarea>
+
+            <label>السعر</label>
+            <input id="offerPrice" type="text" placeholder="مثال: 100000 أو حسب الطلب" required />
+
+            <label>العملة</label>
+            <select id="offerCurrency" required>
+              <option value="LBP">ليرة لبنانية L.L.</option>
+              <option value="USD">دولار $</option>
+              <option value="TEXT">نص / حسب الطلب</option>
+            </select>
+
+            <label>نص زر العرض</label>
+            <input id="offerButtonText" type="text" value="طلب العرض" placeholder="مثال: طلب العرض" />
+
+            <div id="offerAreaRow">
+              <label>المنطقة</label>
+              <input id="offerArea" type="text" placeholder="اتركها فارغة لاستخدام منطقة المتجر" />
+              <p id="offerAreaHint" class="hint small-hint">إذا تركتها فارغة، يستخدم النظام منطقة المتجر تلقائيًا.</p>
+            </div>
+
+            <label>صورة العرض الرئيسية *</label>
+            <input id="offerImageFile" type="file" accept="image/*" />
+            <p class="hint small-hint">اختر الصورة من الجهاز. سيتم ضغطها تلقائيًا قبل رفعها إلى Firebase Storage.</p>
+
+            <div id="offerImagePreviewBox" class="product-image-upload-box hidden">
+              <img id="offerImagePreview" alt="معاينة صورة العرض" />
+              <div class="product-image-upload-info">
+                <span>الحجم الأصلي: <b id="offerImageOriginalSize">—</b></span>
+                <span>بعد الضغط: <b id="offerImageCompressedSize">—</b></span>
+                <span id="offerImageUploadStatus"></span>
+              </div>
+            </div>
+
+            <label>ترتيب العرض التلقائي</label>
+            <input id="offerOrder" type="number" value="1" readonly />
+            <p id="offerOrderStatus" class="hint small-hint">اختر المتجر ليحسب النظام ترتيب العرض التالي تلقائيًا.</p>
+
+            <label class="check-row">
+              <input id="offerActive" type="checkbox" checked />
+              العرض مفعل
+            </label>
+
+            <button id="offerSubmitBtn" type="submit">حفظ العرض</button>
+            <div id="offerMessage" class="message"></div>
+          </form>
+        </div>
+      </div>
+
+      <div id="offerManagePanel" class="store-mode-panel hidden">
+        <div class="offers-manager-box offers-manager-full">
+          <div class="manager-head">
+            <div>
+              <h3>إدارة العروض الحالية</h3>
+              <p class="hint small-hint">بحث، فلترة، تعديل، إخفاء أو حذف العرض من نفس الصفحة.</p>
+            </div>
+            <button class="refresh-btn small-refresh" type="button" onclick="loadOffersForAdmin(true)">تحديث من Firebase</button>
+          </div>
+
+          <div class="offer-summary-grid">
+            <div class="system-stat-card"><span>كل العروض</span><strong id="offersTotalCount">0</strong></div>
+            <div class="system-stat-card"><span>المفعلة</span><strong id="offersActiveCount">0</strong></div>
+            <div class="system-stat-card"><span>المخفية</span><strong id="offersHiddenCount">0</strong></div>
+            <div class="system-stat-card"><span>نتيجة الفلترة</span><strong id="offersFilteredCount">0</strong></div>
+          </div>
+
+          <div class="offers-toolbar">
+            <input id="offerSearchInput" type="search" placeholder="ابحث باسم العرض أو السعر..." oninput="applyOfferFilters()" />
+            <select id="offerStoreFilter" onchange="applyOfferFilters()"><option value="">كل المتاجر</option></select>
+            <select id="offerStatusFilter" onchange="applyOfferFilters()">
+              <option value="">كل الحالات</option>
+              <option value="active">المفعلة</option>
+              <option value="hidden">المخفية</option>
+            </select>
+            <select id="offerSortFilter" onchange="applyOfferFilters()">
+              <option value="order">حسب الترتيب</option>
+              <option value="newest">الأحدث أولاً</option>
+              <option value="title">حسب الاسم</option>
+              <option value="store">حسب المتجر</option>
+            </select>
+          </div>
+
+          <div id="offersAdminList" class="admin-items-list">
+            <div class="loading-line">اضغط تحديث لعرض العروض...</div>
+          </div>
+          <div id="offersPagination" class="all-products-pagination"></div>
+          <div id="offerManagerMessage" class="message"></div>
+        </div>
+      </div>
+    </section>
+
+<!-- STORE MANAGEMENT -->
+    <section id="storeTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">هيكل المنصة</span>
+          <h2>إدارة المتاجر</h2>
+          <p class="hint">أضف متجرًا جديدًا أو عدّل إعدادات متجر موجود من نفس المكان.</p>
+        </div>
+      </div>
+
+      <div class="store-mode-switch" role="tablist" aria-label="إدارة المتاجر">
+        <button id="storeAddModeBtn" class="store-mode-btn active" type="button" onclick="setStoreMode('add')">
+          ➕ إضافة متجر جديد
+        </button>
+        <button id="storeEditModeBtn" class="store-mode-btn" type="button" onclick="setStoreMode('edit')">
+          ⚙️ تعديل متجر موجود
+        </button>
+      </div>
+
+      <div id="storeEditChooser" class="store-edit-chooser hidden">
+        <label for="storeEditSelect">اختر المتجر الذي تريد تعديل إعداداته</label>
+        <select id="storeEditSelect">
+          <option value="">اختر متجر للتعديل</option>
+        </select>
+        <p class="hint small-hint">تظهر هنا كل المتاجر، حتى المتاجر الموقوفة، حتى تقدر تعدّلها أو تعيد تفعيلها.</p>
+      </div>
+
+      <div id="storeEditEmpty" class="store-edit-empty hidden">
+        <strong>اختر متجرًا أولاً</strong>
+        <span>بعد اختيار المتجر ستظهر كل إعداداته الحالية للتعديل.</span>
+      </div>
+
+      <form id="storeForm">
+        <div class="store-form-head">
+          <div>
+            <h3 id="storeFormTitle">إضافة متجر جديد</h3>
+            <p id="storeFormSubtitle">عبّي بيانات المتجر وإعداداته مرة واحدة.</p>
+          </div>
+          <span id="storeModeBadge" class="store-mode-badge">متجر جديد</span>
+        </div>
+
+        <div class="store-settings-card">
+          <div class="store-settings-title">
+            <h3>بيانات المتجر الأساسية</h3>
+            <p>الاسم، الوصف، الصورة والبيانات التي تظهر للمستخدم.</p>
+          </div>
+
+          <label>storeId (تلقائي)</label>
+          <input id="storeId" type="text" placeholder="يتم إنشاؤه تلقائيًا من اسم المتجر" readonly required />
+          <p class="hint small-hint">النظام يولّد storeId تلقائيًا. عند تعديل متجر موجود يبقى الـID الأصلي ثابتًا حتى ما ينكسر أي مسار داخل Firebase.</p>
+
+          <label>اسم المتجر title</label>
+          <input id="storeTitle" type="text" placeholder="مثال: Eid Cell" required />
+
+          <label>name</label>
+          <input id="storeName" type="text" placeholder="مثال: Eid Cell" required />
+
+          <label>subtitle</label>
+          <input id="storeSubtitle" type="text" placeholder="مثال: إكسسوارات، تشريجات، إنترنت وأيام" />
+
+          <label>الوصف</label>
+          <textarea id="storeDescription" placeholder="وصف المتجر"></textarea>
+
+          <div class="translation-action-row">
+            <button
+              class="translate-btn"
+              type="button"
+              data-translate-pairs="storeTitle:storeTitleEn,storeName:storeNameEn,storeSubtitle:storeSubtitleEn,storeDescription:storeDescriptionEn"
+              data-translate-message="storeTranslationMessage"
+            >
+              ✨ ترجمة بيانات المتجر
+            </button>
+            <span id="storeTranslationMessage" class="translation-status"></span>
+          </div>
+
+          <label>اسم المتجر بالإنكليزي</label>
+          <input id="storeTitleEn" type="text" placeholder="تظهر الترجمة هنا ويمكنك تعديلها" />
+
+          <label>name بالإنكليزي</label>
+          <input id="storeNameEn" type="text" placeholder="تظهر الترجمة هنا ويمكنك تعديلها" />
+
+          <label>subtitle بالإنكليزي</label>
+          <input id="storeSubtitleEn" type="text" placeholder="تظهر الترجمة هنا ويمكنك تعديلها" />
+
+          <label>الوصف بالإنكليزي</label>
+          <textarea id="storeDescriptionEn" placeholder="تظهر الترجمة هنا ويمكنك تعديلها"></textarea>
+
+          <label>صورة المتجر</label>
+          <input id="storeImage" type="hidden" />
+          <input id="storeImageFile" type="file" accept="image/*" />
+          <p class="hint small-hint">اختر الصورة من الجهاز. سيتم ضغطها تلقائيًا ثم رفعها إلى Firebase Storage عند الحفظ.</p>
+
+          <div id="storeImagePreviewBox" class="product-image-upload-box hidden">
+            <img id="storeImagePreview" alt="معاينة صورة المتجر" />
+            <div class="product-image-upload-info">
+              <span>الحجم الأصلي: <b id="storeImageOriginalSize">—</b></span>
+              <span>بعد الضغط: <b id="storeImageCompressedSize">—</b></span>
+              <span id="storeImageUploadStatus"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="store-settings-card store-contact-settings">
+          <div class="store-settings-title">
+            <h3>إعدادات الطلب والتواصل</h3>
+            <p>هذه الإعدادات تكون خاصة بهذا المتجر وتُستخدم لطلبات منتجاته.</p>
+          </div>
+
+          <label>رقم واتساب / تلفون المتجر</label>
+          <input id="storeWhatsapp" type="text" placeholder="مثال: 70467628 أو 96170467628" required />
+          <p class="hint small-hint">خزّن رقم المتجر هنا بدل تكراره يدويًا مع كل منتج.</p>
+
+          <label>رسالة واتساب الافتراضية للطلبات بالعربي</label>
+          <textarea id="storeWhatsappMessage" class="store-whatsapp-message" placeholder="مثال: مرحباً {storeName}، أريد طلب {product} بسعر {price}" required></textarea>
+          <button class="soft-btn store-template-btn" type="button" onclick="fillDefaultStoreWhatsappMessage()">استخدام رسالة طلب جاهزة</button>
+
+          <div class="translation-action-row compact">
+            <button
+              class="translate-btn"
+              type="button"
+              data-translate-pairs="storeWhatsappMessage:storeWhatsappMessageEn"
+              data-translate-message="storeWhatsappTranslationMessage"
+            >
+              ✨ ترجمة رسالة الطلب
+            </button>
+            <span id="storeWhatsappTranslationMessage" class="translation-status"></span>
+          </div>
+
+          <label>رسالة واتساب الافتراضية للطلبات بالإنكليزي</label>
+          <textarea id="storeWhatsappMessageEn" class="store-whatsapp-message" placeholder="English order message"></textarea>
+          <button class="soft-btn store-template-btn" type="button" onclick="fillDefaultStoreWhatsappMessageEn()">Use ready English message</button>
+          <p class="hint small-hint store-template-hint">
+            يمكنك استخدام المتغيّرات: <code>{storeName}</code> اسم المتجر، <code>{product}</code> المنتج،
+            <code>{price}</code> السعر، <code>{category}</code> القسم، <code>{description}</code> الوصف، <code>{siteLink}</code> رابط الموقع.
+          </p>
+
+          <label id="storeSyncExistingProductsRow" class="check-row edit-only-setting hidden">
+            <input id="storeSyncExistingProducts" type="checkbox" checked />
+            تطبيق رقم واتساب ورسالة الطلب على المنتجات الحالية لهذا المتجر عند الحفظ
+          </label>
+        </div>
+
+        <div class="store-product-settings">
+          <div class="store-settings-title">
+            <h3>إعدادات المنتجات الافتراضية</h3>
+            <p>تُطبّق تلقائيًا على المنتجات الجديدة، ويمكن عمل استثناء لمنتج معيّن عند الحاجة.</p>
+          </div>
+
+          <label>نوع زر المنتجات الافتراضي</label>
+          <select id="storeDefaultButtonType">
+            <option value="cart">إضافة للسلة</option>
+            <option value="buy">شراء الآن</option>
+            <option value="order">اطلب الآن</option>
+          </select>
+
+          <label class="check-row">
+            <input id="storeUseProductArea" type="checkbox" checked />
+            استخدام المنطقة في منتجات هذا المتجر
+          </label>
+
+          <div id="storeAreaField">
+            <label>المنطقة الافتراضية للمنتجات</label>
+            <input id="storeArea" type="text" placeholder="مثال: طرابلس" />
+            <p class="hint small-hint">إذا تُركت منطقة المنتج فارغة، تُستخدم هذه المنطقة تلقائيًا.</p>
+          </div>
+        </div>
+
+        <div class="store-settings-card">
+          <div class="store-settings-title">
+            <h3>إعدادات الظهور والترتيب</h3>
+            <p>تحكم بترتيب المتجر وما يظهر منه في الصفحة الرئيسية.</p>
+          </div>
+
+          <label>ترتيب المتجر</label>
+          <input id="storeOrder" type="number" value="1" />
+
+          <label>عدد المنتجات المعروضة بالرئيسية</label>
+          <input id="storeHomeProductLimit" type="number" min="1" value="4" />
+          <p class="hint small-hint">مثال: 4 يعني عرض 4 منتجات فقط من هذا المتجر تحت قسمه في الصفحة الرئيسية.</p>
+
+          <label class="check-row">
+            <input id="storeShowProductsOnHome" type="checkbox" checked />
+            عرض منتجات هذا المتجر في الصفحة الرئيسية
+          </label>
+
+          <label class="check-row">
+            <input id="storeActive" type="checkbox" checked />
+            المتجر مفعل
+          </label>
+        </div>
+
+        <button id="storeSubmitBtn" type="submit">إضافة المتجر</button>
+        <div id="storeMessageBox" class="message"></div>
+      </form>
+    </section>
+
+<!-- STORE SECTIONS -->
+    <section id="sectionsTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">هيكل المتاجر</span>
+          <h2>إدارة أقسام المتاجر</h2>
+          <p class="hint">أضف قسمًا جديدًا أو عدّل قسمًا موجودًا، والـ sectionId يتم إنشاؤه تلقائيًا.</p>
+        </div>
+      </div>
+
+      <div class="store-mode-switch" role="tablist" aria-label="إدارة أقسام المتاجر">
+        <button id="sectionAddModeBtn" class="store-mode-btn active" type="button" onclick="setSectionMode('add')">➕ إضافة قسم جديد</button>
+        <button id="sectionEditModeBtn" class="store-mode-btn" type="button" onclick="setSectionMode('edit')">⚙️ تعديل قسم موجود</button>
+      </div>
+
+      <div id="sectionEditChooser" class="store-edit-chooser hidden">
+        <label>اختر المتجر</label>
+        <select id="sectionEditStoreId"><option value="">اختر المتجر</option></select>
+        <label>اختر القسم للتعديل</label>
+        <select id="sectionEditSelect"><option value="">اختر متجر أولاً</option></select>
+        <p class="hint small-hint">تظهر الأقسام المفعّلة والموقوفة حتى تقدر تعدّلها أو تعيد تفعيلها.</p>
+      </div>
+
+      <div id="sectionEditEmpty" class="store-edit-empty hidden">
+        <strong>اختر متجرًا وقسمًا أولاً</strong>
+        <span>بعد الاختيار ستظهر إعدادات القسم الحالية للتعديل.</span>
+      </div>
+
+      <form id="sectionForm" class="section-form-card">
+        <div class="store-form-head">
+          <div>
+            <h3 id="sectionFormTitle">إضافة قسم جديد</h3>
+            <p id="sectionFormSubtitle">اختر المتجر واكتب اسم القسم، والباقي يجهزه النظام.</p>
+          </div>
+          <span id="sectionModeBadge" class="store-mode-badge">قسم جديد</span>
+        </div>
+
+        <label>اختر المتجر</label>
+        <select id="sectionStoreId" required><option value="">جاري تحميل المتاجر...</option></select>
+
+        <label>sectionId (تلقائي)</label>
+        <input id="sectionId" type="text" placeholder="يتم إنشاؤه تلقائيًا من اسم القسم" readonly required />
+        <p class="hint small-hint">عند تعديل قسم موجود يبقى sectionId الأصلي ثابتًا.</p>
+
+        <label>اسم القسم بالعربي</label>
+        <input id="sectionTitle" type="text" placeholder="مثال: إكسسوارات" required />
+
+        <div class="translation-action-row compact">
+          <button class="translate-btn" type="button" data-translate-pairs="sectionTitle:sectionTitleEn" data-translate-message="sectionTranslationMessage">✨ ترجمة اسم القسم</button>
+          <span id="sectionTranslationMessage" class="translation-status"></span>
+        </div>
+
+        <label>اسم القسم بالإنكليزي</label>
+        <input id="sectionTitleEn" type="text" placeholder="تظهر الترجمة هنا ويمكنك تعديلها" />
+
+        <label>ترتيب القسم</label>
+        <input id="sectionOrder" type="number" value="1" />
+
+        <label class="check-row"><input id="sectionActive" type="checkbox" checked /> القسم مفعل</label>
+
+        <button id="sectionSubmitBtn" type="submit">إضافة القسم</button>
+        <div id="sectionMessageBox" class="message"></div>
+      </form>
+
+      <div class="sections-list-card manager-current-list">
+        <div class="sections-list-head">
+          <h3>الأقسام الحالية</h3>
+          <button class="soft-btn mini" type="button" onclick="loadSectionsManagerForStore()">تحديث</button>
+        </div>
+        <div id="sectionsList" class="sections-list">اختر متجرًا لعرض الأقسام.</div>
+      </div>
+
+      <hr class="soft-divider" />
+
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">هيكل الأقسام</span>
+          <h2>إدارة المجموعات / الموديلات</h2>
+          <p class="hint">أضف مجموعة جديدة أو عدّل مجموعة موجودة، والـ groupId / modelId يتم إنشاؤه تلقائيًا.</p>
+        </div>
+      </div>
+
+      <div class="store-mode-switch" role="tablist" aria-label="إدارة المجموعات">
+        <button id="groupAddModeBtn" class="store-mode-btn active" type="button" onclick="setGroupMode('add')">➕ إضافة مجموعة جديدة</button>
+        <button id="groupEditModeBtn" class="store-mode-btn" type="button" onclick="setGroupMode('edit')">⚙️ تعديل مجموعة موجودة</button>
+      </div>
+
+      <div id="groupEditChooser" class="store-edit-chooser hidden">
+        <label>اختر المتجر</label>
+        <select id="groupEditStoreId"><option value="">اختر المتجر</option></select>
+        <label>اختر القسم</label>
+        <select id="groupEditSectionId"><option value="">اختر متجر أولاً</option></select>
+        <label>اختر المجموعة / الموديل للتعديل</label>
+        <select id="groupEditSelect"><option value="">اختر قسم أولاً</option></select>
+        <p class="hint small-hint">المجموعة القديمة تحتفظ بنفس groupId / modelId أثناء التعديل.</p>
+      </div>
+
+      <div id="groupEditEmpty" class="store-edit-empty hidden">
+        <strong>اختر متجرًا وقسمًا ومجموعة</strong>
+        <span>بعد الاختيار ستظهر إعدادات المجموعة الحالية للتعديل.</span>
+      </div>
+
+      <form id="groupForm" class="section-form-card">
+        <div class="store-form-head">
+          <div>
+            <h3 id="groupFormTitle">إضافة مجموعة جديدة</h3>
+            <p id="groupFormSubtitle">اختر المتجر والقسم واكتب اسم المجموعة.</p>
+          </div>
+          <span id="groupModeBadge" class="store-mode-badge">مجموعة جديدة</span>
+        </div>
+
+        <label>اختر المتجر</label>
+        <select id="groupStoreId" required><option value="">جاري تحميل المتاجر...</option></select>
+
+        <label>اختر القسم</label>
+        <select id="groupSectionId" required><option value="">اختر متجر أولاً</option></select>
+
+        <label>groupId / modelId (تلقائي)</label>
+        <input id="groupId" type="text" placeholder="يتم إنشاؤه تلقائيًا من اسم المجموعة" readonly required />
+        <p class="hint small-hint">عند تعديل مجموعة موجودة يبقى الـID الأصلي ثابتًا.</p>
+
+        <label>اسم المجموعة بالعربي</label>
+        <input id="groupTitle" type="text" placeholder="مثال: Cover iPhone X Max" required />
+
+        <div class="translation-action-row compact">
+          <button class="translate-btn" type="button" data-translate-pairs="groupTitle:groupTitleEn" data-translate-message="groupTranslationMessage">✨ ترجمة اسم المجموعة</button>
+          <span id="groupTranslationMessage" class="translation-status"></span>
+        </div>
+
+        <label>اسم المجموعة بالإنكليزي</label>
+        <input id="groupTitleEn" type="text" placeholder="تظهر الترجمة هنا ويمكنك تعديلها" />
+
+        <label>ترتيب المجموعة</label>
+        <input id="groupOrder" type="number" value="1" />
+
+        <label class="check-row"><input id="groupActive" type="checkbox" checked /> المجموعة مفعلة</label>
+
+        <button id="groupSubmitBtn" type="submit">إضافة المجموعة</button>
+        <div id="groupMessageBox" class="message"></div>
+      </form>
+
+      <div class="sections-list-card manager-current-list">
+        <div class="sections-list-head">
+          <h3>المجموعات الحالية</h3>
+          <button class="soft-btn mini" type="button" onclick="loadGroupsManagerForSection()">تحديث</button>
+        </div>
+        <div id="groupsList" class="sections-list">اختر متجرًا وقسمًا لعرض المجموعات.</div>
+      </div>
+    </section>
+
+<!-- BANNER / SLIDER MANAGEMENT -->
+    <section id="bannerTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">الواجهة الرئيسية</span>
+          <h2>إدارة السلايدر</h2>
+          <p class="hint">أضف إعلان سلايدر جديد أو راجع الإعلانات الحالية وعدّلها من نفس المكان.</p>
+        </div>
+      </div>
+
+      <div class="store-mode-switch" role="tablist" aria-label="إدارة السلايدر">
+        <button id="bannerAddModeBtn" class="store-mode-btn active" type="button" onclick="setBannerMode('add')">➕ إضافة سلايدر جديد</button>
+        <button id="bannerManageModeBtn" class="store-mode-btn" type="button" onclick="setBannerMode('manage')">⚙️ إدارة السلايدر</button>
+      </div>
+
+      <div id="bannerAddPanel" class="store-mode-panel">
+        <div class="store-mode-card">
+          <div class="manager-head offer-form-head">
+            <div>
+              <h3 id="bannerFormHeading">إضافة سلايدر جديد</h3>
+              <p id="bannerFormHint" class="hint small-hint">اختر المتجر وأدخل بيانات الإعلان، والصورة تُرفع من الجهاز وتُضغط تلقائيًا.</p>
+            </div>
+            <button id="bannerCancelEditBtn" class="soft-btn hidden" type="button" onclick="cancelBannerEdit()">إلغاء التعديل</button>
+          </div>
+
+          <form id="bannerForm">
+            <label>اختر المتجر المرتبط بالإعلان</label>
+            <select id="bannerStoreId" required>
+              <option value="">جاري تحميل المتاجر...</option>
+            </select>
+
+            <label>عنوان الإعلان بالعربي</label>
+            <input id="bannerTitle" type="text" placeholder="مثال: عروض الصيف" required />
+
+            <div class="translation-action-row">
+              <button class="translate-btn" type="button" data-translate-pairs="bannerTitle:bannerTitleEn" data-translate-message="bannerTitleTranslationMessage">✨ ترجمة عنوان السلايدر</button>
+              <span id="bannerTitleTranslationMessage" class="translation-status"></span>
+            </div>
+
+            <label>عنوان الإعلان بالإنكليزي</label>
+            <input id="bannerTitleEn" type="text" placeholder="تظهر الترجمة هنا ويمكنك تعديلها" />
+
+            <label>وصف الإعلان بالعربي</label>
+            <textarea id="bannerDescription" placeholder="وصف قصير للإعلان"></textarea>
+
+            <div class="translation-action-row">
+              <button class="translate-btn" type="button" data-translate-pairs="bannerDescription:bannerDescriptionEn" data-translate-message="bannerDescriptionTranslationMessage">✨ ترجمة وصف السلايدر</button>
+              <span id="bannerDescriptionTranslationMessage" class="translation-status"></span>
+            </div>
+
+            <label>وصف الإعلان بالإنكليزي</label>
+            <textarea id="bannerDescriptionEn" placeholder="تظهر الترجمة هنا ويمكنك تعديلها"></textarea>
+
+            <label>رسالة الإعلان بالعربي</label>
+            <textarea id="bannerMessage" placeholder="رسالة تظهر أو تستخدم للطلب"></textarea>
+
+            <div class="translation-action-row">
+              <button class="translate-btn" type="button" data-translate-pairs="bannerMessage:bannerMessageEn" data-translate-message="bannerMessageTranslationMessage">✨ ترجمة رسالة السلايدر</button>
+              <span id="bannerMessageTranslationMessage" class="translation-status"></span>
+            </div>
+
+            <label>رسالة الإعلان بالإنكليزي</label>
+            <textarea id="bannerMessageEn" placeholder="تظهر الترجمة هنا ويمكنك تعديلها"></textarea>
+
+            <label>صورة السلايدر *</label>
+            <input id="bannerImageFile" type="file" accept="image/*" />
+            <p class="hint small-hint">اختر الصورة من الجهاز. سيتم ضغطها تلقائيًا قبل رفعها إلى Firebase Storage.</p>
+
+            <div id="bannerImagePreviewBox" class="product-image-upload-box hidden">
+              <img id="bannerImagePreview" alt="معاينة صورة السلايدر" />
+              <div class="product-image-upload-info">
+                <span>الحجم الأصلي: <b id="bannerImageOriginalSize">—</b></span>
+                <span>بعد الضغط: <b id="bannerImageCompressedSize">—</b></span>
+                <span id="bannerImageUploadStatus"></span>
+              </div>
+            </div>
+
+            <label>نص الزر بالعربي</label>
+            <input id="bannerButtonText" type="text" value="تسوّق" placeholder="مثال: تسوّق" />
+
+            <label>نص الزر بالإنكليزي</label>
+            <input id="bannerButtonTextEn" type="text" value="Shop Now" placeholder="مثال: Shop Now" />
+
+            <label>واتساب</label>
+            <input id="bannerWhatsapp" type="text" placeholder="اتركه فارغًا لاستخدام رقم المتجر" />
+            <p class="hint small-hint">إذا تركته فارغًا، يستخدم النظام رقم واتساب المتجر تلقائيًا.</p>
+
+            <label>ترتيب السلايدر التلقائي</label>
+            <input id="bannerOrder" type="number" value="1" readonly />
+            <p id="bannerOrderStatus" class="hint small-hint">سيحسب النظام الرقم التالي تلقائيًا.</p>
+
+            <label class="check-row">
+              <input id="bannerActive" type="checkbox" checked />
+              الإعلان مفعل
+            </label>
+
+            <button id="bannerSubmitBtn" type="submit">حفظ السلايدر</button>
+            <div id="bannerMessageBox" class="message"></div>
+          </form>
+        </div>
+      </div>
+
+      <div id="bannerManagePanel" class="store-mode-panel hidden">
+        <div class="offers-manager-box offers-manager-full">
+          <div class="manager-head">
+            <div>
+              <h3>إدارة السلايدر الحالي</h3>
+              <p class="hint small-hint">بحث، فلترة، تعديل، إخفاء أو حذف أي إعلان بدون الدخول إلى Firebase.</p>
+            </div>
+            <button class="refresh-btn small-refresh" type="button" onclick="loadBannersForAdmin(true)">تحديث من Firebase</button>
+          </div>
+
+          <div class="offer-summary-grid">
+            <div class="system-stat-card"><span>كل السلايدر</span><strong id="bannersTotalCount">0</strong></div>
+            <div class="system-stat-card"><span>المفعلة</span><strong id="bannersActiveCount">0</strong></div>
+            <div class="system-stat-card"><span>المخفية</span><strong id="bannersHiddenCount">0</strong></div>
+            <div class="system-stat-card"><span>نتيجة الفلترة</span><strong id="bannersFilteredCount">0</strong></div>
+          </div>
+
+          <div class="offers-toolbar">
+            <input id="bannerSearchInput" type="search" placeholder="ابحث بعنوان السلايدر أو الوصف..." oninput="applyBannerFilters()" />
+            <select id="bannerStoreFilter" onchange="applyBannerFilters()"><option value="">كل المتاجر</option></select>
+            <select id="bannerStatusFilter" onchange="applyBannerFilters()">
+              <option value="">كل الحالات</option>
+              <option value="active">المفعلة</option>
+              <option value="hidden">المخفية</option>
+            </select>
+            <select id="bannerSortFilter" onchange="applyBannerFilters()">
+              <option value="order">حسب الترتيب</option>
+              <option value="newest">الأحدث أولاً</option>
+              <option value="title">حسب الاسم</option>
+              <option value="store">حسب المتجر</option>
+            </select>
+          </div>
+
+          <div id="bannersAdminList" class="admin-items-list">
+            <div class="loading-line">اضغط تحديث لعرض السلايدر...</div>
+          </div>
+          <div id="bannersPagination" class="all-products-pagination"></div>
+          <div id="bannerManagerMessage" class="message"></div>
+        </div>
+      </div>
+    </section>
+<!-- NOTIFICATIONS -->
+    <section id="notificationTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">التواصل</span>
+          <h2>الإشعارات</h2>
+          <p class="hint">أرسل إشعارات للتطبيق والويب، وراجع سجل الإرسال وحالة Push من نفس المكان.</p>
+        </div>
+        <div class="admin-head-actions">
+          <button class="refresh-btn" type="button" onclick="loadNotificationsForAdmin()">تحديث السجل</button>
+        </div>
+      </div>
+
+      <div class="store-mode-switch" role="tablist" aria-label="إدارة الإشعارات">
+        <button id="notificationAddModeBtn" class="store-mode-btn active" type="button" onclick="setNotificationMode('add')">➕ إرسال إشعار جديد</button>
+        <button id="notificationManageModeBtn" class="store-mode-btn" type="button" onclick="setNotificationMode('manage')">⚙️ سجل الإشعارات</button>
+      </div>
+
+      <div id="notificationAddPanel" class="store-mode-panel">
+        <div class="store-mode-card unified-form-card">
+          <div class="store-form-head">
+            <div>
+              <h3>إشعار جديد</h3>
+              <p>يمكن ربط الإشعار بمتجر أو قسم أو منتج، أو إرساله كإشعار عام.</p>
+            </div>
+            <span class="store-mode-badge">Push + داخل التطبيق</span>
+          </div>
+
+          <form id="notificationForm">
+            <label>عنوان الإشعار</label>
+            <input id="notificationTitle" type="text" placeholder="مثال: متجر جديد داخل Matajer Group" required />
+
+            <label>نص الإشعار</label>
+            <textarea id="notificationBody" placeholder="اكتب نص الإشعار" required></textarea>
+
+            <div class="translation-action-row">
+              <button class="translate-btn" type="button" data-translate-pairs="notificationTitle:notificationTitleEn,notificationBody:notificationBodyEn" data-translate-message="notificationTranslationMessage">✨ ترجمة الإشعار</button>
+              <span id="notificationTranslationMessage" class="translation-status"></span>
+            </div>
+
+            <label>عنوان الإشعار بالإنكليزي</label>
+            <input id="notificationTitleEn" type="text" placeholder="تظهر الترجمة هنا ويمكنك تعديلها" />
+
+            <label>نص الإشعار بالإنكليزي</label>
+            <textarea id="notificationBodyEn" placeholder="تظهر الترجمة هنا ويمكنك تعديلها"></textarea>
+
+            <div class="store-settings-card">
+              <div class="store-settings-title">
+                <h3>الربط بالمحتوى</h3>
+                <p>اختياري — اترك الحقول فارغة إذا كان الإشعار عامًا.</p>
+              </div>
+
+              <label>المتجر المرتبط بالإشعار</label>
+              <select id="notificationStoreId"><option value="">إشعار عام - بدون متجر محدد</option></select>
+
+              <label>القسم داخل المتجر</label>
+              <select id="notificationSectionId"><option value="">كل الأقسام / بدون تحديد قسم</option></select>
+
+              <label>العرض / المنتج المرتبط بالإشعار</label>
+              <select id="notificationOfferPath"><option value="">بدون ربط بعرض محدد</option></select>
+              <button class="soft-btn" type="button" onclick="loadNotificationOffersForSelectedStore()">تحديث المنتجات</button>
+            </div>
+
+            <label>رابط صورة الإشعار / العرض</label>
+            <input id="notificationImageUrl" type="url" placeholder="ضع رابط صورة المنتج أو العرض هنا - اختياري" />
+            <p class="hint small-hint">الصورة تُحفظ داخل الإشعار وتُرسل مع Push إذا كان الجهاز يدعم الصور.</p>
+
+            <button type="submit">حفظ وإرسال الإشعار</button>
+            <div id="notificationMessage" class="message"></div>
+          </form>
+        </div>
+      </div>
+
+      <div id="notificationManagePanel" class="store-mode-panel hidden">
+        <div class="all-products-summary-grid notification-summary-grid">
+          <div class="all-products-summary-card"><span>كل الإشعارات</span><strong id="notificationManageTotal">0</strong></div>
+          <div class="all-products-summary-card"><span>Push ناجح</span><strong id="notificationManageSent">0</strong></div>
+          <div class="all-products-summary-card"><span>فشل Push</span><strong id="notificationManageFailed">0</strong></div>
+          <div class="all-products-summary-card"><span>قيد الإرسال</span><strong id="notificationManagePending">0</strong></div>
+        </div>
+
+        <div class="unified-toolbar notification-toolbar">
+          <input id="notificationManageSearch" type="search" placeholder="ابحث بعنوان أو نص الإشعار..." oninput="applyNotificationManagerFilters()" />
+          <select id="notificationManageStoreFilter" onchange="applyNotificationManagerFilters()"><option value="">كل المتاجر</option></select>
+          <select id="notificationManageStatusFilter" onchange="applyNotificationManagerFilters()">
+            <option value="">كل حالات Push</option>
+            <option value="sent">تم الإرسال</option>
+            <option value="failed">فشل</option>
+            <option value="pending">قيد الإرسال</option>
+          </select>
+          <button class="soft-btn" type="button" onclick="clearNotificationManagerFilters()">مسح الفلاتر</button>
+        </div>
+
+        <div id="notificationManagerMessage" class="all-products-manager-message"></div>
+        <div id="notificationManagerList" class="admin-items-list">جاري تحميل الإشعارات...</div>
+      </div>
+    </section>
+<!-- STATS -->
+    <section id="statsTab" class="admin-card hidden">
+      <div class="stats-hero-head section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">التحليلات</span>
+          <h2>الإحصائيات</h2>
+          <p class="hint">إحصائيات شاملة للمتاجر والمحتوى والتفاعل والمشتركين.</p>
+        </div>
+        <div class="stats-actions-row admin-head-actions">
+          <button class="refresh-btn" type="button" onclick="loadAdminStats()">تحديث الإحصائيات</button>
+          <button class="danger-btn stats-delete-btn" type="button" onclick="deleteAnalyticsEventsLog()">حذف السجل</button>
+        </div>
+      </div>
+
+      <div class="stats-grid compact-stats-grid stats-wide-grid">
+        <div class="stat-card">
+          <span class="stat-label">المتاجر</span>
+          <strong id="statsStoresCount" data-stat="statsStoresCount">0</strong>
+          <small>المتاجر المسجلة</small>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">الأقسام</span>
+          <strong id="statsSectionsCount">0</strong>
+          <small>كل sections</small>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">المجموعات / الموديلات</span>
+          <strong id="statsGroupsCount">0</strong>
+          <small>كل groups</small>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">كل المنتجات</span>
+          <strong id="statsProductsCount" data-stat="statsProductsCount">0</strong>
+          <small>products بكل المسارات</small>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">المنتجات المفعلة</span>
+          <strong id="statsActiveProductsCount">0</strong>
+          <small>active != false</small>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">العروض</span>
+          <strong id="statsOffersCount">0</strong>
+          <small>type offer / isOffer</small>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">الإشعارات</span>
+          <strong id="statsNotificationsCount">0</strong>
+          <small>كل notifications</small>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">المشتركين</span>
+          <strong id="statsUsersCount" data-stat="statsUsersCount">0</strong>
+          <small>users</small>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label">إجمالي ضغطات الطلب (زوار + مسجّلين)</span>
+          <strong id="statsWhatsappOrdersCount" data-stat="statsWhatsappOrdersCount">0</strong>
+          <small>حسب analyticsEvents</small>
+        </div>
+      </div>
+
+      <div class="stats-section store-only-section">
+        <div class="stats-section-head">
+          <div>
+            <h3>ملخص المحتوى حسب المتجر</h3>
+            <p class="hint small-hint">
+              يعرض عدد الأقسام والمجموعات والمنتجات والعروض داخل كل متجر من كل مسارات Firebase.
+            </p>
+          </div>
+        </div>
+        <div id="contentStatsList" class="content-stats-list">
+          جاري تحميل ملخص المحتوى...
+        </div>
+      </div>
+
+      <div class="stats-section store-only-section">
+        <div class="stats-section-head">
+          <div>
+            <h3>إحصائيات المتاجر والتفاعل</h3>
+            <p class="hint small-hint">
+              هذه الأرقام تعتمد على analyticsEvents. إذا لم يظهر تفاعل، نضيف لاحقًا كود تسجيل الأحداث داخل التطبيق والويب.
+            </p>
+          </div>
+        </div>
+
+        <div id="storeAnalyticsList" class="store-analytics-list accordion-store-list">
+          جاري تحميل إحصائيات المتاجر...
+        </div>
+      </div>
+
+      <div class="stats-two-columns">
+        <div class="stats-section">
+          <h3>أكثر المنتجات طلبًا</h3>
+          <div id="topProductsList" class="rank-list">جاري التحميل...</div>
+        </div>
+
+        <div class="stats-section">
+          <h3>أكثر المتاجر زيارة</h3>
+          <div id="topStoresList" class="rank-list">جاري التحميل...</div>
+        </div>
+      </div>
+
+      <div class="stats-section">
+        <h3>الإشعارات</h3>
+        <div id="notificationStatsList" class="content-stats-list">جاري تحميل الإشعارات...</div>
+      </div>
+
+      <div class="stats-section">
+        <h3>آخر النشاطات</h3>
+        <div id="recentEventsList" class="activity-list">جاري تحميل النشاطات...</div>
+      </div>
+
+      <div class="stats-note" id="statsMessage">
+        اضغط على تبويب الإحصائيات لتحديث الأرقام.
+      </div>
+    </section>
+<!-- ORDERS -->
+    <section id="ordersTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">المبيعات</span>
+          <h2>الطلبات</h2>
+          <p class="hint">تابع كل طلبات الزبائن، ابحث وفلتر وعدّل الحالة من مكان واحد.</p>
+        </div>
+        <div class="admin-head-actions">
+          <button class="refresh-btn" type="button" onclick="loadOrdersForAdmin()">تحديث الطلبات</button>
+        </div>
+      </div>
+
+      <div class="all-products-summary-grid order-summary-grid">
+        <div class="all-products-summary-card"><span>كل الطلبات</span><strong id="ordersCount">0</strong></div>
+        <div class="all-products-summary-card"><span>قيد الانتظار</span><strong id="ordersPendingCount">0</strong></div>
+        <div class="all-products-summary-card"><span>المؤكدة</span><strong id="ordersConfirmedCount">0</strong></div>
+        <div class="all-products-summary-card"><span>الملغاة</span><strong id="ordersCancelledCount">0</strong></div>
+      </div>
+
+      <div class="unified-toolbar orders-toolbar">
+        <input id="ordersSearch" type="search" placeholder="ابحث باسم المتجر، الزبون، الهاتف أو رقم الطلب..." oninput="applyOrdersFilters()" />
+        <select id="ordersStatusFilter" onchange="applyOrdersFilters()">
+          <option value="">كل الحالات</option>
+          <option value="pending">قيد الانتظار</option>
+          <option value="confirmed">مؤكد</option>
+          <option value="cancelled">ملغي</option>
+        </select>
+        <select id="ordersStoreFilter" onchange="applyOrdersFilters()"><option value="">كل المتاجر</option></select>
+        <button class="soft-btn" type="button" onclick="clearOrdersFilters()">مسح الفلاتر</button>
+      </div>
+
+      <div id="ordersFilteredCount" class="manager-result-count"></div>
+      <div id="ordersList" class="users-list">جاري تحميل الطلبات...</div>
+    </section>
+
+<!-- USERS -->
+    <section id="usersTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">الحسابات</span>
+          <h2>المشتركين</h2>
+          <p class="hint">ابحث في الحسابات وتابع تاريخ التسجيل وآخر تسجيل دخول والدور.</p>
+        </div>
+        <div class="admin-head-actions">
+          <button class="refresh-btn" type="button" onclick="loadUsersForAdmin()">تحديث المشتركين</button>
+        </div>
+      </div>
+
+      <div class="all-products-summary-grid user-summary-grid">
+        <div class="all-products-summary-card"><span>كل الحسابات</span><strong id="usersCount">0</strong></div>
+        <div class="all-products-summary-card"><span>مستخدمين</span><strong id="usersNormalCount">0</strong></div>
+        <div class="all-products-summary-card"><span>مدراء</span><strong id="usersAdminCount">0</strong></div>
+        <div class="all-products-summary-card"><span>نتيجة البحث</span><strong id="usersFilteredCount">0</strong></div>
+      </div>
+
+      <div class="unified-toolbar users-toolbar">
+        <input id="usersSearch" type="search" placeholder="ابحث بالاسم، الإيميل أو رقم الهاتف..." oninput="applyUsersFilters()" />
+        <select id="usersRoleFilter" onchange="applyUsersFilters()">
+          <option value="">كل الأدوار</option>
+          <option value="user">مستخدم</option>
+          <option value="admin">مدير</option>
+        </select>
+        <button class="soft-btn" type="button" onclick="clearUsersFilters()">مسح الفلاتر</button>
+      </div>
+
+      <div id="usersList" class="users-list">جاري تحميل المشتركين...</div>
+    </section>
+
+<!-- AI OFFICE -->
+    <section id="aiOfficeTab" class="admin-card hidden">
+      <div class="section-title-row store-section-head admin-unified-head">
+        <div>
+          <span class="admin-section-kicker">الذكاء الاصطناعي</span>
+          <h2>المكتب الذكي</h2>
+          <p class="hint">فريق تسويق بيشتغل على معلومات المحلات والمنتجات الحقيقية. بيجهّز الخطط والبوستات والتصاميم والإشعارات، والنشر بيضل بإيدك.</p>
+        </div>
+      </div>
+      <div id="aiOfficeRoot"></div>
+    </section>
+      </div>
+    </main>
+
+  </div>
+
+  <script src="firebase-config.js"></script>
+  <script>
+    console.log("[auth-guard] checking auth...");
+
+    auth.onAuthStateChanged(async function (user) {
+      console.log("[auth-guard] onAuthStateChanged fired. user:", user ? user.uid : null);
+
+      if (!user) {
+        console.log("[auth-guard] no user, redirecting to login.html");
+        window.location.replace("login.html");
+        return;
+      }
+
+      console.log("[auth-guard] user found:", user.uid, "- checking role in Firestore...");
+
+      let role = null;
+      try {
+        const userDoc = await db.collection("users").doc(user.uid).get();
+        role = userDoc.exists ? userDoc.data().role : null;
+        console.log("[auth-guard] role check result:", role, "(doc exists:", userDoc.exists, ")");
+      } catch (error) {
+        console.error("[auth-guard] error reading users/{uid} doc:", error);
+      }
+
+      if (role !== "admin") {
+        console.log("[auth-guard] role is not admin, signing out and redirecting to login.html");
+        try {
+          await auth.signOut();
+        } catch (signOutError) {
+          console.error("[auth-guard] signOut failed:", signOutError);
+        }
+        window.location.replace("login.html");
+        return;
+      }
+
+      console.log("[auth-guard] role confirmed as admin, showing content");
+      document.body.classList.remove("auth-checking");
+    });
+  </script>
+  <script src="admin-v2.js?v=33"></script>
+  <script src="ai-office.js?v=1"></script>
+</body>
+</html>

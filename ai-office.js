@@ -1,0 +1,783 @@
+// =====================================================================
+// المكتب الذكي — فريق ذكاء اصطناعي جوّا لوحة التحكم
+// كل الشغل بيمرق من Cloud Function "aiOffice" (للأدمن بس، Gemini المجاني).
+// المكتب بيجهّز بس: النشر وإرسال الإشعارات بيضلّوا بإيد الأدمن.
+// =====================================================================
+
+(function () {
+  "use strict";
+
+  const AGENTS = [
+    {
+      key: "marketing_manager",
+      icon: "◆",
+      name: "مدير التسويق",
+      desc: "بيطلّع خطة الأسبوع حسب الجدول والموسم",
+      placeholder: "مثلاً: خطة هالأسبوع، وركّز على عروض الميلاد",
+      quick: [
+        "خطة الأسبوع الجاي",
+        "خطة أسبوع فيها محل جديد بالواجهة",
+        "خطة لموسم الأعياد",
+      ],
+    },
+    {
+      key: "content_writer",
+      icon: "✎",
+      name: "كاتب المحتوى",
+      desc: "بوستات وريلز بالعربي والإنكليزي",
+      placeholder: "مثلاً: بوست إنستغرام عن عطورات Ammouri Store",
+      quick: [
+        "بوست «عرض اليوم» لأحلى عرض موجود",
+        "بوست «محل الأسبوع»",
+        "نص ريل تيك توك عن سوق طرابلس والتطبيق",
+        "بوست لمجموعات فيسبوك بيدعو المحلات تنضم",
+      ],
+    },
+    {
+      key: "designer",
+      icon: "▣",
+      name: "المصمم",
+      desc: "بوست صورة بألوان البوّابة وصورة المنتج",
+      placeholder: "مثلاً: بوست مربّع لعرض العطور",
+      quick: [
+        "بوست مربّع لأحلى عرض",
+        "ستوري واتساب لمنتج جديد",
+        "بوست «حمّل التطبيق» بلا منتج",
+      ],
+    },
+    {
+      key: "analyst",
+      icon: "≋",
+      name: "محلل البيانات",
+      desc: "شو عم يمشي وشو لأ، بالأرقام",
+      placeholder: "مثلاً: شو وضعنا هالشهر؟",
+      quick: [
+        "تقرير آخر 30 يوم",
+        "أي محل لازم نركّز عليه؟",
+        "من وين جايين الزوار؟",
+      ],
+    },
+    {
+      key: "notifications",
+      icon: "◉",
+      name: "كاتب الإشعارات",
+      desc: "إشعار قصير جاهز لفورم الإشعارات",
+      placeholder: "مثلاً: إشعار عن عروض الويكند",
+      quick: [
+        "إشعار عروض الويكند",
+        "إشعار محل جديد على التطبيق",
+        "إشعار تذكير لطيف لمين ما فات من زمان",
+      ],
+    },
+  ];
+
+  const state = {
+    agent: AGENTS[0].key,
+    busy: false,
+    loadedOnce: false,
+    lastDesign: null,
+  };
+
+  // -------------------------------------------------------------------
+  // أدوات صغيرة
+  // -------------------------------------------------------------------
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function agentByKey(key) {
+    return AGENTS.find(function (a) { return a.key === key; }) || AGENTS[0];
+  }
+
+  function setMsg(id, text, kind) {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "ai-msg" + (kind ? " " + kind : "");
+  }
+
+  async function callOffice(payload) {
+    if (typeof auth === "undefined" || !auth || !auth.currentUser) {
+      throw new Error("جلسة الأدمن مش جاهزة. سجّل دخول من جديد.");
+    }
+    await auth.currentUser.getIdToken();
+    const fn = firebase.app().functions("us-central1").httpsCallable("aiOffice", { timeout: 130000 });
+    const response = await fn(payload);
+    return response.data;
+  }
+
+  function errorText(error) {
+    if (!error) return "صار خطأ.";
+    if (error.code === "functions/internal" && (!error.message || error.message === "internal")) {
+      return "المكتب مش جاهز (الـ function aiOffice مش منشورة أو وقعت).";
+    }
+    return error.message || "صار خطأ.";
+  }
+
+  async function copyText(text, btn) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (_) {
+      const area = document.createElement("textarea");
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    if (btn) {
+      const old = btn.textContent;
+      btn.textContent = "تم النسخ ✓";
+      setTimeout(function () { btn.textContent = old; }, 1400);
+    }
+  }
+
+  function formatPrice(price, currency) {
+    const n = Number(String(price || "").replace(/[^\d.]/g, ""));
+    if (!n) return "";
+    const cur = String(currency || "").toUpperCase();
+    if (cur === "USD") return "$" + n.toLocaleString("en-US");
+    if (cur === "LBP") return n.toLocaleString("en-US") + " ل.ل.";
+    return n.toLocaleString("en-US") + (cur ? " " + cur : "");
+  }
+
+  // -------------------------------------------------------------------
+  // الواجهة
+  // -------------------------------------------------------------------
+  function renderShell() {
+    const root = $("aiOfficeRoot");
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "1";
+
+    root.innerHTML =
+      '<div class="ai-status-row" id="aiStatusRow"><span class="ai-chip">جاري التحميل...</span></div>' +
+
+      '<details class="ai-settings" id="aiSettings">' +
+        '<summary>الإعدادات: مفتاح Gemini المجاني</summary>' +
+        '<ol>' +
+          '<li>افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> بحساب غوغل تبعك.</li>' +
+          '<li>كبوس <b>Create API key</b>، وخلّيه يعمل مشروع جديد. <b>ما تحطّ بطاقة دفع ولا تفعّل Billing</b> عهالمشروع، هيك بيضلّ ببلاش 100%.</li>' +
+          '<li>انسخ المفتاح وحطّو هون وكبوس حفظ. المفتاح بيتخزّن عالسيرفر وما بيطلع بالمتصفح ولا بالتطبيق.</li>' +
+        '</ol>' +
+        '<div class="ai-key-row">' +
+          '<input id="aiKeyInput" type="password" autocomplete="off" placeholder="الصق مفتاح Gemini هون (AIza...)" />' +
+          '<button class="ai-primary-btn" type="button" id="aiKeySave">حفظ المفتاح</button>' +
+        '</div>' +
+        '<p class="ai-msg" id="aiKeyMsg"></p>' +
+      '</details>' +
+
+      '<div class="ai-team" id="aiTeam"></div>' +
+
+      '<div class="ai-task-card">' +
+        '<h3 id="aiTaskTitle"></h3>' +
+        '<textarea id="aiTaskInput" maxlength="1500"></textarea>' +
+        '<div class="ai-quick" id="aiQuick"></div>' +
+        '<div class="ai-run-row">' +
+          '<button class="ai-primary-btn" type="button" id="aiRunBtn">شغّل</button>' +
+          '<label class="ai-check"><input type="checkbox" id="aiRefreshCtx" /> جدّد معلومات المحلات</label>' +
+          '<span class="ai-msg" id="aiRunMsg"></span>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="ai-output" id="aiOutput"></div>' +
+
+      '<div class="ai-history">' +
+        '<div class="ai-post-head"><h4 style="margin:0">آخر الشغل</h4>' +
+        '<button class="ai-small-btn" type="button" id="aiHistoryRefresh">تحديث</button></div>' +
+        '<div id="aiHistoryList" class="ai-msg">—</div>' +
+      '</div>';
+
+    const team = $("aiTeam");
+    team.innerHTML = AGENTS.map(function (a) {
+      return '<button type="button" class="ai-agent" data-agent="' + a.key + '">' +
+        '<div class="ai-agent-icon">' + esc(a.icon) + '</div>' +
+        '<strong>' + esc(a.name) + '</strong><span>' + esc(a.desc) + '</span></button>';
+    }).join("");
+
+    team.addEventListener("click", function (event) {
+      const btn = event.target.closest("[data-agent]");
+      if (btn) selectAgent(btn.dataset.agent);
+    });
+
+    $("aiQuick").addEventListener("click", function (event) {
+      const btn = event.target.closest("button[data-quick]");
+      if (!btn) return;
+      $("aiTaskInput").value = btn.dataset.quick;
+      $("aiTaskInput").focus();
+    });
+
+    $("aiRunBtn").addEventListener("click", runTask);
+    $("aiKeySave").addEventListener("click", saveKey);
+    $("aiHistoryRefresh").addEventListener("click", loadHistory);
+    $("aiHistoryList").addEventListener("click", function (event) {
+      const row = event.target.closest("[data-history]");
+      if (!row) return;
+      const item = (state.history || [])[Number(row.dataset.history)];
+      if (item) renderResult(item.agent, item.result, item.request);
+    });
+
+    selectAgent(state.agent);
+  }
+
+  function selectAgent(key) {
+    const agent = agentByKey(key);
+    state.agent = agent.key;
+
+    document.querySelectorAll("#aiTeam .ai-agent").forEach(function (el) {
+      el.classList.toggle("active", el.dataset.agent === agent.key);
+    });
+
+    $("aiTaskTitle").textContent = "مهمة لـ " + agent.name;
+    $("aiTaskInput").placeholder = agent.placeholder;
+    $("aiQuick").innerHTML = agent.quick.map(function (q) {
+      return '<button type="button" data-quick="' + esc(q) + '">' + esc(q) + "</button>";
+    }).join("");
+  }
+
+  function renderStatus(status) {
+    const row = $("aiStatusRow");
+    if (!row) return;
+    const chips = [];
+    if (status.hasKey) {
+      chips.push('<span class="ai-chip ok">Gemini شغّال · ' + esc(status.model) + "</span>");
+      chips.push('<span class="ai-chip">المفتاح ' + esc(status.keyHint) + "</span>");
+    } else {
+      chips.push('<span class="ai-chip warn">ما في مفتاح Gemini بعد — افتح الإعدادات تحت</span>');
+      const settings = $("aiSettings");
+      if (settings) settings.open = true;
+    }
+    chips.push('<span class="ai-chip" id="aiUsageChip">اليوم: ' + Number(status.usedToday || 0) + " / " + Number(status.dailyLimit || 0) + " طلب</span>");
+    chips.push('<span class="ai-chip">ببلاش · Gemini المجاني</span>');
+    row.innerHTML = chips.join("");
+  }
+
+  function updateUsage(used, limit) {
+    const chip = $("aiUsageChip");
+    if (chip && limit) chip.textContent = "اليوم: " + used + " / " + limit + " طلب";
+  }
+
+  async function loadStatus() {
+    try {
+      const status = await callOffice({ action: "status" });
+      renderStatus(status);
+    } catch (error) {
+      const row = $("aiStatusRow");
+      if (row) row.innerHTML = '<span class="ai-chip warn">' + esc(errorText(error)) + "</span>";
+    }
+  }
+
+  async function saveKey() {
+    const input = $("aiKeyInput");
+    const apiKey = (input.value || "").trim();
+    if (!apiKey) {
+      setMsg("aiKeyMsg", "الصق المفتاح أول.", "error");
+      return;
+    }
+    $("aiKeySave").disabled = true;
+    setMsg("aiKeyMsg", "عم جرّب المفتاح...", "");
+    try {
+      const result = await callOffice({ action: "setKey", apiKey: apiKey });
+      input.value = "";
+      setMsg("aiKeyMsg", "تمام! المفتاح محفوظ، والموديل: " + result.model, "ok");
+      await loadStatus();
+    } catch (error) {
+      setMsg("aiKeyMsg", errorText(error), "error");
+    } finally {
+      $("aiKeySave").disabled = false;
+    }
+  }
+
+  async function runTask() {
+    if (state.busy) return;
+    state.busy = true;
+    const btn = $("aiRunBtn");
+    btn.disabled = true;
+    const agent = agentByKey(state.agent);
+    setMsg("aiRunMsg", agent.name + " عم يشتغل...", "");
+
+    const request = $("aiTaskInput").value.trim();
+    try {
+      const data = await callOffice({
+        action: "task",
+        agent: agent.key,
+        request: request,
+        refreshContext: $("aiRefreshCtx").checked,
+      });
+      $("aiRefreshCtx").checked = false;
+      setMsg("aiRunMsg", "خلص ✓", "ok");
+      updateUsage(data.usedToday, data.dailyLimit);
+      renderResult(agent.key, data.result, request);
+      loadHistory();
+    } catch (error) {
+      setMsg("aiRunMsg", errorText(error), "error");
+    } finally {
+      state.busy = false;
+      btn.disabled = false;
+    }
+  }
+
+  async function loadHistory() {
+    const list = $("aiHistoryList");
+    if (!list) return;
+    try {
+      const data = await callOffice({ action: "history" });
+      state.history = data.tasks || [];
+      if (!state.history.length) {
+        list.textContent = "لسا ما في شغل. اختار موظف وكبوس «شغّل».";
+        return;
+      }
+      list.innerHTML = state.history.map(function (t, i) {
+        const when = t.createdAt ? new Date(t.createdAt).toLocaleString("ar-LB", { dateStyle: "short", timeStyle: "short" }) : "";
+        return '<div class="ai-history-item" data-history="' + i + '"><span><b>' +
+          esc(agentByKey(t.agent).name) + "</b> · " + esc((t.request || "مهمة تلقائية").slice(0, 70)) +
+          "</span><small>" + esc(when) + "</small></div>";
+      }).join("");
+    } catch (error) {
+      list.textContent = errorText(error);
+    }
+  }
+
+  // -------------------------------------------------------------------
+  // عرض النتائج حسب الموظف
+  // -------------------------------------------------------------------
+  function renderResult(agentKey, result, request) {
+    const out = $("aiOutput");
+    if (!out) return;
+    result = result || {};
+
+    if (result.raw) {
+      out.innerHTML = "<h4>" + esc(agentByKey(agentKey).name) + "</h4><p style=\"white-space:pre-wrap\">" + esc(result.raw) + "</p>";
+      return;
+    }
+
+    if (agentKey === "marketing_manager") return renderPlan(out, result);
+    if (agentKey === "content_writer") return renderPosts(out, result);
+    if (agentKey === "designer") return renderDesign(out, result);
+    if (agentKey === "analyst") return renderAnalysis(out, result);
+    if (agentKey === "notifications") return renderNotification(out, result);
+    out.innerHTML = "<pre>" + esc(JSON.stringify(result, null, 2)) + "</pre>";
+  }
+
+  function renderPlan(out, r) {
+    const days = Array.isArray(r.days) ? r.days : [];
+    out.innerHTML =
+      "<h4>خطة الأسبوع</h4>" +
+      (r.focus ? '<div class="ai-focus">' + esc(r.focus) + "</div>" : "") +
+      '<table class="ai-table"><thead><tr><th>اليوم</th><th>القناة</th><th>النوع</th><th>الفكرة</th><th></th></tr></thead><tbody>' +
+      days.map(function (d, i) {
+        const agent = AGENTS.find(function (a) { return a.key === d.agent; });
+        return "<tr><td>" + esc(d.day) + "</td><td>" + esc(d.channel) + "</td><td>" + esc(d.type) + "</td><td>" +
+          esc(d.idea) + (d.storeOrProduct ? "<br><small>" + esc(d.storeOrProduct) + "</small>" : "") + "</td><td>" +
+          (agent ? '<button type="button" class="ai-small-btn" data-handoff="' + i + '">لـ ' + esc(agent.name) + "</button>" : "") +
+          "</td></tr>";
+      }).join("") +
+      "</tbody></table>" +
+      (Array.isArray(r.notes) && r.notes.length ? '<ul class="ai-list">' + r.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>" : "");
+
+    out.querySelectorAll("[data-handoff]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const d = days[Number(btn.dataset.handoff)];
+        selectAgent(d.agent);
+        $("aiTaskInput").value = [d.day, d.channel, d.type, d.idea, d.storeOrProduct].filter(Boolean).join(" · ");
+        $("aiTaskInput").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+  }
+
+  function renderPosts(out, r) {
+    const posts = Array.isArray(r.posts) ? r.posts : [];
+    out.innerHTML = "<h4>بوستات جاهزة</h4>" + posts.map(function (p, i) {
+      const tags = Array.isArray(p.hashtags) ? p.hashtags.join(" ") : "";
+      return '<div class="ai-post"><div class="ai-post-head"><b>' + esc(p.channel || "بوست") + "</b>" +
+        '<span><button type="button" class="ai-small-btn" data-copy="ar-' + i + '">انسخ العربي</button> ' +
+        '<button type="button" class="ai-small-btn" data-copy="en-' + i + '">انسخ الإنكليزي</button></span></div>' +
+        "<p>" + esc(p.textAr) + "</p>" +
+        (tags ? '<p class="ai-tags">' + esc(tags) + "</p>" : "") +
+        '<p class="en">' + esc(p.textEn) + "</p>" +
+        (p.visualIdea ? "<p><small>الصورة/الفيديو: " + esc(p.visualIdea) + "</small></p>" : "") +
+        "</div>";
+    }).join("");
+
+    out.querySelectorAll("[data-copy]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const parts = btn.dataset.copy.split("-");
+        const p = posts[Number(parts[1])];
+        const tags = Array.isArray(p.hashtags) ? "\n\n" + p.hashtags.join(" ") : "";
+        copyText(parts[0] === "ar" ? (p.textAr || "") + tags : (p.textEn || "") + tags, btn);
+      });
+    });
+  }
+
+  function renderAnalysis(out, r) {
+    const numbers = Array.isArray(r.numbers) ? r.numbers : [];
+    const list = function (items) {
+      return Array.isArray(items) && items.length
+        ? '<ul class="ai-list">' + items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"
+        : "";
+    };
+    out.innerHTML =
+      "<h4>تقرير محلل البيانات</h4>" +
+      (r.summary ? '<div class="ai-focus">' + esc(r.summary) + "</div>" : "") +
+      (numbers.length ? '<div class="ai-numbers">' + numbers.map(function (n) {
+        return "<div><span>" + esc(n.label) + "</span><strong>" + esc(n.value) + "</strong></div>";
+      }).join("") + "</div>" : "") +
+      (r.findings && r.findings.length ? "<h4>شو لاحظ</h4>" + list(r.findings) : "") +
+      (r.actions && r.actions.length ? "<h4>شو منعمل (ببلاش)</h4>" + list(r.actions) : "");
+  }
+
+  function renderNotification(out, r) {
+    out.innerHTML =
+      "<h4>إشعار جاهز</h4>" +
+      '<div class="ai-post">' +
+        "<p><b>" + esc(r.title) + "</b></p><p>" + esc(r.body) + "</p>" +
+        '<p class="en"><b>' + esc(r.titleEn) + "</b><br>" + esc(r.bodyEn) + "</p>" +
+        (r.why ? "<p><small>ليش هلّق: " + esc(r.why) + "</small></p>" : "") +
+      "</div>" +
+      '<button type="button" class="ai-primary-btn" id="aiUseNotification">حطّو بفورم الإشعارات</button>' +
+      '<p class="ai-msg">ما رح ينبعت شي لحالو. بتراجعو بالفورم وبتبعتو إنت.</p>';
+
+    $("aiUseNotification").addEventListener("click", function () {
+      const set = function (id, value) {
+        const el = $(id);
+        if (el) {
+          el.value = value || "";
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      };
+      set("notificationTitle", r.title);
+      set("notificationBody", r.body);
+      set("notificationTitleEn", r.titleEn);
+      set("notificationBodyEn", r.bodyEn);
+      if (typeof showAdminTab === "function") showAdminTab("notificationTab", $("navNotifications"));
+      if (typeof setNotificationMode === "function") setNotificationMode("add");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  // -------------------------------------------------------------------
+  // المصمم: رسم البوست على canvas بألوان البوّابة (ببلاش، بالمتصفح)
+  // -------------------------------------------------------------------
+  const THEMES = {
+    petrol: { bg: "#0E3B3A", ink: "#F4F1EA", soft: "rgba(244,241,234,0.75)", accent: "#C39A57", ctaInk: "#0E3B3A", frame: "#F4F1EA" },
+    cream: { bg: "#F4F1EA", ink: "#152221", soft: "rgba(21,34,33,0.7)", accent: "#0E3B3A", ctaInk: "#F4F1EA", frame: "#C39A57" },
+    copper: { bg: "#C39A57", ink: "#152221", soft: "rgba(21,34,33,0.75)", accent: "#0E3B3A", ctaInk: "#F4F1EA", frame: "#F4F1EA" },
+  };
+
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      const img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // قوس مملوكي مدبّب (نفس فكرة اللوغو)
+  function archPath(ctx, cx, baseY, w, h) {
+    const half = w / 2;
+    const shoulder = baseY - h * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(cx - half, baseY);
+    ctx.lineTo(cx - half, shoulder);
+    ctx.quadraticCurveTo(cx - half, baseY - h * 0.92, cx, baseY - h);
+    ctx.quadraticCurveTo(cx + half, baseY - h * 0.92, cx + half, shoulder);
+    ctx.lineTo(cx + half, baseY);
+  }
+
+  function wrapLines(ctx, text, maxWidth, maxLines) {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = "";
+    words.forEach(function (word) {
+      const test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width <= maxWidth || !line) {
+        line = test;
+      } else {
+        lines.push(line);
+        line = word;
+      }
+    });
+    if (line) lines.push(line);
+    if (lines.length > maxLines) {
+      const kept = lines.slice(0, maxLines);
+      kept[maxLines - 1] = kept[maxLines - 1].replace(/\s*\S*$/, "") + "…";
+      return kept;
+    }
+    return lines;
+  }
+
+  function coverImage(ctx, img, x, y, w, h) {
+    const scale = Math.max(w / img.width, h / img.height);
+    const sw = w / scale;
+    const sh = h / scale;
+    const sx = (img.width - sw) / 2;
+    const sy = (img.height - sh) / 2;
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  async function drawDesign(canvas, spec, productImage, product) {
+    const story = spec.format === "story";
+    const W = 1080;
+    const H = story ? 1920 : 1080;
+    const theme = THEMES[spec.theme] || THEMES.petrol;
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    try {
+      await Promise.all([
+        document.fonts.load('700 80px "El Messiri"'),
+        document.fonts.load('500 40px "Readex Pro"'),
+        document.fonts.load('600 40px "Readex Pro"'),
+      ]);
+    } catch (_) { /* بيكمّل بخط النظام */ }
+
+    // الخلفية
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // أقواس خفيفة بالخلفية
+    ctx.save();
+    ctx.strokeStyle = theme.accent;
+    ctx.globalAlpha = 0.16;
+    ctx.lineWidth = 6;
+    archPath(ctx, W - 150, H * 0.42, 220, 360); ctx.stroke();
+    archPath(ctx, W - 150, H * 0.42, 150, 280); ctx.stroke();
+    archPath(ctx, 130, H - 60, 180, 300); ctx.stroke();
+    ctx.restore();
+
+    // إطار نحاسي رفيع
+    ctx.save();
+    ctx.strokeStyle = theme.accent;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 3;
+    roundRect(ctx, 36, 36, W - 72, H - 72, 28);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.direction = "rtl";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+
+    let y;
+    if (productImage) {
+      const iw = 820;
+      const ih = story ? 900 : 500;
+      const ix = (W - iw) / 2;
+      const iy = story ? 190 : 100;
+      ctx.save();
+      roundRect(ctx, ix - 10, iy - 10, iw + 20, ih + 20, 34);
+      ctx.fillStyle = theme.frame;
+      ctx.fill();
+      roundRect(ctx, ix, iy, iw, ih, 26);
+      ctx.clip();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(ix, iy, iw, ih);
+      coverImage(ctx, productImage, ix, iy, iw, ih);
+      ctx.restore();
+      y = iy + ih + (story ? 130 : 100);
+    } else {
+      // بلا منتج: بوّابة كبيرة بالنص
+      ctx.save();
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 14;
+      const gateBase = story ? 900 : 520;
+      const gateH = story ? 560 : 380;
+      archPath(ctx, W / 2 - 110, gateBase, 190, gateH); ctx.stroke();
+      archPath(ctx, W / 2 + 110, gateBase, 190, gateH); ctx.stroke();
+      ctx.fillStyle = theme.accent;
+      ctx.globalAlpha = 0.85;
+      roundRect(ctx, W / 2 + 70, gateBase - gateH * 0.42, 80, gateH * 0.42, 10);
+      ctx.fill();
+      ctx.restore();
+      y = gateBase + (story ? 170 : 120);
+    }
+
+    // العنوان
+    ctx.fillStyle = theme.ink;
+    ctx.font = '700 ' + (story ? 92 : 76) + 'px "El Messiri", "Readex Pro", sans-serif';
+    const headLines = wrapLines(ctx, spec.headline, W - 200, 2);
+    headLines.forEach(function (line) {
+      ctx.fillText(line, W / 2, y);
+      y += story ? 108 : 88;
+    });
+
+    // الجملة التانية
+    ctx.fillStyle = theme.soft;
+    ctx.font = '500 ' + (story ? 46 : 38) + 'px "Readex Pro", sans-serif';
+    const subLines = wrapLines(ctx, spec.subline, W - 220, 2);
+    y += 4;
+    subLines.forEach(function (line) {
+      ctx.fillText(line, W / 2, y);
+      y += story ? 62 : 52;
+    });
+
+    // السعر + الزر
+    const pills = [];
+    const price = spec.showPrice && product ? formatPrice(product.price, product.currency) : "";
+    if (price) pills.push({ text: price, fill: "transparent", stroke: theme.accent, ink: theme.ink });
+    if (spec.cta) pills.push({ text: spec.cta, fill: theme.accent, stroke: theme.accent, ink: theme.ctaInk });
+
+    if (pills.length) {
+      ctx.font = '600 ' + (story ? 44 : 36) + 'px "Readex Pro", sans-serif';
+      const padX = 40;
+      const ph = story ? 92 : 76;
+      const gap = 24;
+      const widths = pills.map(function (p) { return ctx.measureText(p.text).width + padX * 2; });
+      const total = widths.reduce(function (a, b) { return a + b; }, 0) + gap * (pills.length - 1);
+      let x = (W + total) / 2; // RTL: من اليمين لليسار
+      const py = Math.min(y + 18, H - (story ? 300 : 230));
+      pills.forEach(function (p, i) {
+        const w = widths[i];
+        x -= w;
+        roundRect(ctx, x, py, w, ph, ph / 2);
+        if (p.fill !== "transparent") {
+          ctx.fillStyle = p.fill;
+          ctx.fill();
+        }
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = p.stroke;
+        ctx.stroke();
+        ctx.fillStyle = p.ink;
+        ctx.fillText(p.text, x + w / 2, py + ph / 2 + (story ? 15 : 12));
+        x -= gap;
+      });
+    }
+
+    // الفوتر: اللوغو + الاسم
+    // اللوغو عاليمين والكلام عشمالو، والاتنين بالنص سوا
+    const footY = H - (story ? 120 : 90);
+    const footText = "متاجر غروب · حمّل التطبيق";
+    const ls = story ? 76 : 62;
+    const logoGap = 18;
+    ctx.font = '600 ' + (story ? 38 : 32) + 'px "Readex Pro", sans-serif';
+    const textW = ctx.measureText(footText).width;
+    const groupW = ls + logoGap + textW;
+    const logoX = (W + groupW) / 2 - ls;
+    try {
+      const logo = await loadImage("favicon.png");
+      ctx.save();
+      roundRect(ctx, logoX, footY - ls * 0.78, ls, ls, 14);
+      ctx.clip();
+      ctx.drawImage(logo, logoX, footY - ls * 0.78, ls, ls);
+      ctx.restore();
+    } catch (_) { /* بلا لوغو */ }
+    ctx.fillStyle = theme.ink;
+    ctx.fillText(footText, logoX - logoGap - textW / 2, footY);
+  }
+
+  async function renderDesign(out, r) {
+    const spec = {
+      headline: r.headline || "",
+      subline: r.subline || "",
+      cta: r.cta || "حمّل التطبيق",
+      productPath: r.productPath || "",
+      showPrice: r.showPrice !== false,
+      theme: THEMES[r.theme] ? r.theme : "petrol",
+      format: r.format === "story" ? "story" : "square",
+      caption: r.caption || "",
+    };
+    state.lastDesign = { spec: spec, image: null, product: null };
+
+    out.innerHTML =
+      "<h4>تصميم المصمم</h4>" +
+      '<div class="ai-design-wrap">' +
+        '<div><canvas id="aiDesignCanvas"></canvas></div>' +
+        "<div>" +
+          '<div class="ai-design-controls">' +
+            '<label>العنوان<input id="aiDHeadline" maxlength="40" /></label>' +
+            '<label>الجملة التانية<input id="aiDSubline" maxlength="80" /></label>' +
+            '<label>الزر<input id="aiDCta" maxlength="24" /></label>' +
+          "</div>" +
+          '<div class="ai-design-controls">' +
+            '<button type="button" class="ai-small-btn" data-theme="petrol">أخضر</button>' +
+            '<button type="button" class="ai-small-btn" data-theme="cream">كريمي</button>' +
+            '<button type="button" class="ai-small-btn" data-theme="copper">نحاسي</button>' +
+            '<button type="button" class="ai-small-btn" data-format="square">مربّع</button>' +
+            '<button type="button" class="ai-small-btn" data-format="story">ستوري</button>' +
+          "</div>" +
+          '<div class="ai-run-row">' +
+            '<button type="button" class="ai-primary-btn" id="aiDDownload">نزّل الصورة PNG</button>' +
+            '<span class="ai-msg" id="aiDMsg"></span>' +
+          "</div>" +
+          (spec.caption ? '<div class="ai-post" style="margin-top:12px"><div class="ai-post-head"><b>نص البوست</b>' +
+            '<button type="button" class="ai-small-btn" id="aiDCopyCaption">انسخ</button></div><p>' + esc(spec.caption) + "</p></div>" : "") +
+        "</div>" +
+      "</div>";
+
+    $("aiDHeadline").value = spec.headline;
+    $("aiDSubline").value = spec.subline;
+    $("aiDCta").value = spec.cta;
+
+    const redraw = function () {
+      const d = state.lastDesign;
+      d.spec.headline = $("aiDHeadline").value;
+      d.spec.subline = $("aiDSubline").value;
+      d.spec.cta = $("aiDCta").value;
+      return drawDesign($("aiDesignCanvas"), d.spec, d.image, d.product);
+    };
+
+    ["aiDHeadline", "aiDSubline", "aiDCta"].forEach(function (id) {
+      $(id).addEventListener("input", redraw);
+    });
+    out.querySelectorAll("[data-theme]").forEach(function (btn) {
+      btn.addEventListener("click", function () { state.lastDesign.spec.theme = btn.dataset.theme; redraw(); });
+    });
+    out.querySelectorAll("[data-format]").forEach(function (btn) {
+      btn.addEventListener("click", function () { state.lastDesign.spec.format = btn.dataset.format; redraw(); });
+    });
+    $("aiDDownload").addEventListener("click", function () {
+      const canvas = $("aiDesignCanvas");
+      const link = document.createElement("a");
+      link.download = "matajer-" + state.lastDesign.spec.format + "-" + Date.now() + ".png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+    if ($("aiDCopyCaption")) {
+      $("aiDCopyCaption").addEventListener("click", function () { copyText(spec.caption, $("aiDCopyCaption")); });
+    }
+
+    await redraw();
+
+    if (spec.productPath) {
+      setMsg("aiDMsg", "عم جيب صورة المنتج...", "");
+      try {
+        const img = await callOffice({ action: "image", productPath: spec.productPath });
+        state.lastDesign.image = await loadImage(img.dataUrl);
+        state.lastDesign.product = img.product;
+        await redraw();
+        setMsg("aiDMsg", "", "");
+      } catch (error) {
+        setMsg("aiDMsg", "ما قدرت جيب صورة المنتج: " + errorText(error), "error");
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------
+  // نقطة الدخول (من زر القائمة)
+  // -------------------------------------------------------------------
+  window.openAiOffice = function () {
+    renderShell();
+    loadStatus();
+    loadHistory();
+  };
+})();

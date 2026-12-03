@@ -269,7 +269,7 @@
     notifications: { icon: "🔔", name: "الإشعارات" }
   };
 
-  var api = { host: null, state: { selected: null, busy: null, done: null }, onPick: null };
+  var api = { host: null, state: { selected: null, busy: null, done: null, listening: false }, onPick: null };
 
   function paint() {
     if (!api.host) return;
@@ -288,7 +288,9 @@
         (api.state.done === key ? " done" : "");
       b.style.left = (spot[0] / VW * 100).toFixed(2) + "%";
       b.style.top = (spot[1] / VH * 100).toFixed(2) + "%";
-      var status = api.state.busy === key ? " · عم يشتغل…" : api.state.done === key ? " · خلص ✓" : "";
+      var listening = key === "marketing_manager" && api.state.listening;
+      if (listening) b.className += " listening";
+      var status = listening ? " · عم يسمع…" : api.state.busy === key ? " · عم يشتغل…" : api.state.done === key ? " · خلص ✓" : "";
       b.innerHTML = '<span class="mo-ico">' + NAMES[key].icon + "</span>" + NAMES[key].name + '<span class="mo-st">' + status + "</span>";
       b.setAttribute("aria-label", NAMES[key].name);
       b.addEventListener("click", function () { if (api.onPick) api.onPick(key); });
@@ -316,6 +318,7 @@
       setTimeout(function () { if (api.state.done === key) { api.state.done = null; paint(); } }, 6000);
     },
     idle: function () { api.state.busy = null; paint(); },
+    listen: function (on) { api.state.listening = Boolean(on); paint(); },
     say: function (text, ms) {
       if (!api.host) return;
       var el = api.host.querySelector(".mo-say");

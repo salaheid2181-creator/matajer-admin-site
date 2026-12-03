@@ -440,3 +440,93 @@
 
 .ai-office-home-head { margin-bottom: 12px; }
 .ai-office-home-head h3 { margin: 4px 0 6px; font-size: 20px; color: var(--v2-primary); }
+
+/* ===== المحادثة الصوتية مع المدير ===== */
+.ai-voice-card {
+  border: 1.5px solid #C39A57;
+  border-radius: var(--v2-radius-lg);
+  background: #fff;
+  padding: 14px 16px;
+  margin: 0 auto 18px;
+  max-width: 860px;
+}
+
+.ai-voice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ai-voice-head h3 { margin: 0; font-size: 16px; color: var(--v2-primary); }
+
+.ai-voice-log {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px 10px;
+}
+
+.ai-voice-empty { margin: 0; color: var(--v2-text-secondary); font-size: 13.5px; line-height: 1.8; }
+
+.ai-bubble {
+  max-width: 82%;
+  padding: 9px 13px;
+  border-radius: 16px;
+  font-size: 14.5px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.ai-bubble.me {
+  align-self: flex-start;
+  background: var(--v2-accent-bg);
+  color: var(--v2-text);
+  border-bottom-right-radius: 4px;
+}
+
+.ai-bubble.boss {
+  align-self: flex-end;
+  background: #0E3B3A;
+  color: #F4F1EA;
+  border-bottom-left-radius: 4px;
+}
+
+.ai-bubble .ai-delegate {
+  margin-top: 8px;
+  background: #C39A57;
+  border-color: #C39A57;
+  color: #0E3B3A;
+  font-weight: 600;
+}
+
+.ai-voice-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ai-voice-row input { flex: 1 1 auto; min-width: 0; }
+
+.ai-mic {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 0;
+  background: #0E3B3A;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(14, 59, 58, 0.25);
+}
+
+.ai-mic:disabled { opacity: 0.4; cursor: not-allowed; }
+.ai-mic.on { background: #b42318; animation: ai-mic-pulse 1s ease-in-out infinite; }
+
+@keyframes ai-mic-pulse { 50% { box-shadow: 0 0 0 9px rgba(180, 35, 24, 0.2); } }
+
+.mo-tag.listening { background: #b42318; color: #fff; border-color: #fff; animation: mo-pulse 1s ease-in-out infinite; }

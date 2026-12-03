@@ -178,6 +178,20 @@
       '<div id="aiOfficeScene"></div>' +
       '<div class="ai-team" id="aiTeam"></div>' +
 
+      '<div class="ai-voice-card" id="aiVoiceCard">' +
+        '<div class="ai-voice-head">' +
+          '<h3>🎙️ احكي مع المدير</h3>' +
+          '<button type="button" class="ai-small-btn" id="aiVoiceSpeaker" aria-pressed="true">🔊 الصوت شغّال</button>' +
+        '</div>' +
+        '<div class="ai-voice-log" id="aiVoiceLog"><p class="ai-voice-empty">كبوس عالمايك واحكي، أو اكتب تحت. مثلاً: «شو منعمل هالأسبوع؟» أو «خلّي المصمم يعمل بوست لعروض العطور».</p></div>' +
+        '<div class="ai-voice-row">' +
+          '<button type="button" class="ai-mic" id="aiVoiceMic" aria-label="احكي">🎤</button>' +
+          '<input type="text" id="aiVoiceInput" maxlength="1000" placeholder="احكي أو اكتب للمدير…" />' +
+          '<button type="button" class="ai-primary-btn" id="aiVoiceSend">ابعت</button>' +
+        '</div>' +
+        '<p class="ai-msg" id="aiVoiceMsg"></p>' +
+      '</div>' +
+
       '<div class="ai-task-card">' +
         '<h3 id="aiTaskTitle"></h3>' +
         '<textarea id="aiTaskInput" maxlength="1500"></textarea>' +
@@ -228,6 +242,7 @@
 
     $("aiRunBtn").addEventListener("click", runTask);
     $("aiKeySave").addEventListener("click", saveKey);
+    setupVoice();
     $("aiHistoryRefresh").addEventListener("click", loadHistory);
     $("aiHistoryList").addEventListener("click", function (event) {
       const row = event.target.closest("[data-history]");
@@ -806,6 +821,202 @@
   // -------------------------------------------------------------------
   // نقطة الدخول (من زر القائمة)
   // -------------------------------------------------------------------
+  // -------------------------------------------------------------------
+  // المحادثة الصوتية مع المدير (ببلاش: التعرّف عالحكي والقراية من المتصفح نفسو)
+  // -------------------------------------------------------------------
+  const voice = {
+    messages: [],
+    recognizer: null,
+    listening: false,
+    speakerOn: true,
+    busy: false,
+    arabicVoice: null,
+  };
+
+  function pickArabicVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const byLang = function (prefix) {
+      return voices.filter(function (v) { return String(v.lang || "").toLowerCase().indexOf(prefix) === 0; });
+    };
+    const ar = byLang("ar-lb").concat(byLang("ar-sy"), byLang("ar-jo"), byLang("ar-eg"), byLang("ar-sa"), byLang("ar"));
+    // الأصوات "Natural/Online/Google" أحلى من العادية
+    const nice = ar.find(function (v) { return /natural|online|google|neural/i.test(v.name); });
+    return nice || ar[0] || null;
+  }
+
+  function addBubble(role, text) {
+    const log = $("aiVoiceLog");
+    if (!log) return null;
+    const empty = log.querySelector(".ai-voice-empty");
+    if (empty) empty.remove();
+    const div = document.createElement("div");
+    div.className = "ai-bubble " + (role === "user" ? "me" : "boss");
+    div.textContent = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+
+  function speak(text) {
+    const scene = window.MatajerOfficeScene;
+    if (scene) scene.say(text, 0);
+    const done = function () {
+      if (scene) setTimeout(function () { scene.say("", 0); }, 1500);
+    };
+    if (!voice.speakerOn || !("speechSynthesis" in window)) {
+      setTimeout(done, Math.min(9000, 1500 + text.length * 55));
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    voice.arabicVoice = voice.arabicVoice || pickArabicVoice();
+    if (voice.arabicVoice) u.voice = voice.arabicVoice;
+    u.lang = voice.arabicVoice ? voice.arabicVoice.lang : "ar";
+    u.rate = 1;
+    u.onend = done;
+    u.onerror = done;
+    window.speechSynthesis.speak(u);
+    if (!voice.arabicVoice) {
+      setMsg("aiVoiceMsg", "ما في صوت عربي على هالجهاز، فالمدير عم يرد بالكتابة. (عالكمبيوتر: Windows Settings ← Time & Language ← Speech ← زيد العربي)", "");
+    }
+  }
+
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }
+
+  async function sendToManager(text) {
+    text = String(text || "").trim();
+    if (!text || voice.busy) return;
+    voice.busy = true;
+    stopSpeaking();
+    $("aiVoiceInput").value = "";
+    $("aiVoiceSend").disabled = true;
+    addBubble("user", text);
+    voice.messages.push({ role: "user", text: text });
+    const scene = window.MatajerOfficeScene;
+    if (scene) { scene.listen(false); scene.busy("marketing_manager"); }
+    setMsg("aiVoiceMsg", "المدير عم يفكّر…", "");
+
+    try {
+      const data = await callOffice({ action: "chat", messages: voice.messages.slice(-12) });
+      voice.messages.push({ role: "model", text: data.reply });
+      const bubble = addBubble("boss", data.reply);
+      updateUsage(data.usedToday, data.dailyLimit);
+      setMsg("aiVoiceMsg", "", "");
+      if (scene) scene.idle();
+      speak(data.reply);
+
+      if (data.delegate && bubble) {
+        const agent = agentByKey(data.delegate.agent);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ai-small-btn ai-delegate";
+        btn.textContent = "خلّي " + agent.name + " يشتغل عليها ▶";
+        btn.addEventListener("click", function () {
+          btn.disabled = true;
+          selectAgent(agent.key);
+          $("aiTaskInput").value = data.delegate.request || text;
+          runTask();
+          const card = document.querySelector(".ai-task-card");
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        bubble.appendChild(document.createElement("br"));
+        bubble.appendChild(btn);
+      }
+    } catch (error) {
+      voice.messages.pop();
+      if (scene) scene.idle();
+      setMsg("aiVoiceMsg", errorText(error), "error");
+    } finally {
+      voice.busy = false;
+      $("aiVoiceSend").disabled = false;
+    }
+  }
+
+  function setupVoice() {
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const mic = $("aiVoiceMic");
+    const input = $("aiVoiceInput");
+
+    $("aiVoiceSend").addEventListener("click", function () { sendToManager(input.value); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); sendToManager(input.value); }
+    });
+
+    const speakerBtn = $("aiVoiceSpeaker");
+    speakerBtn.addEventListener("click", function () {
+      voice.speakerOn = !voice.speakerOn;
+      speakerBtn.textContent = voice.speakerOn ? "🔊 الصوت شغّال" : "🔇 الصوت مسكّر";
+      speakerBtn.setAttribute("aria-pressed", String(voice.speakerOn));
+      if (!voice.speakerOn) stopSpeaking();
+    });
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = function () { voice.arabicVoice = pickArabicVoice(); };
+      voice.arabicVoice = pickArabicVoice();
+    }
+
+    if (!Rec) {
+      mic.disabled = true;
+      mic.title = "المتصفح ما بيدعم المايك. استعمل Chrome أو Edge، أو اكتب.";
+      setMsg("aiVoiceMsg", "هالمتصفح ما بيدعم الحكي بالمايك. استعمل Chrome أو Edge، أو اكتب للمدير.", "");
+      return;
+    }
+
+    const rec = new Rec();
+    rec.lang = "ar-LB";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    voice.recognizer = rec;
+    let finalText = "";
+
+    rec.onstart = function () {
+      voice.listening = true;
+      finalText = "";
+      mic.classList.add("on");
+      setMsg("aiVoiceMsg", "عم يسمعك… احكي وبس تخلص بيوقف لحالو.", "");
+      if (window.MatajerOfficeScene) window.MatajerOfficeScene.listen(true);
+    };
+    rec.onresult = function (event) {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += t; else interim += t;
+      }
+      input.value = (finalText + " " + interim).trim();
+    };
+    rec.onerror = function (event) {
+      const why = {
+        "not-allowed": "لازم تسمح للصفحة تستعمل المايك (من القفل جنب الرابط).",
+        "service-not-allowed": "لازم تسمح للصفحة تستعمل المايك.",
+        "no-speech": "ما سمعت شي. قرّب عالمايك وجرّب مرة تانية.",
+        "network": "التعرّف عالحكي بدو إنترنت.",
+        "audio-capture": "ما في مايك شغّال عالجهاز.",
+      }[event.error] || "صار خطأ بالمايك (" + event.error + ").";
+      setMsg("aiVoiceMsg", why, "error");
+    };
+    rec.onend = function () {
+      voice.listening = false;
+      mic.classList.remove("on");
+      if (window.MatajerOfficeScene) window.MatajerOfficeScene.listen(false);
+      const text = (finalText || input.value).trim();
+      if (text) sendToManager(text);
+      else if (!$("aiVoiceMsg").classList.contains("error")) setMsg("aiVoiceMsg", "", "");
+    };
+
+    mic.addEventListener("click", function () {
+      if (voice.listening) { rec.stop(); return; }
+      if (voice.busy) return;
+      stopSpeaking();
+      input.value = "";
+      setMsg("aiVoiceMsg", "", "");
+      try { rec.start(); } catch (_) { /* كان شغّال */ }
+    });
+  }
+
   window.openAiOffice = function () {
     renderShell();
     loadStatus();

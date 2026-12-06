@@ -36,6 +36,13 @@
     .p span { color:#7a5a20; font-size:13px; }
     .more { text-align:center; color:var(--muted); font-size:13.5px; margin:14px 0 0; }
     .msg { text-align:center; color:var(--muted); padding:40px 0; }
+    .sheet { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:flex-end; justify-content:center; z-index:9; }
+    .sheet.on { display:flex; }
+    .sheet .box { background:#fff; width:100%; max-width:560px; max-height:92vh; overflow:auto; border-radius:20px 20px 0 0; padding:14px 16px 20px; position:relative; }
+    .sheet .x { position:absolute; top:10px; left:12px; width:36px; height:36px; border-radius:50%; border:0; background:rgba(255,255,255,.9); font-size:20px; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.2); }
+    .sheet .big { width:100%; border-radius:14px; display:block; background:var(--cream); max-height:60vh; object-fit:contain; }
+    .sheet h3 { margin:12px 0 2px; font-size:18px; color:var(--petrol); }
+    .sheet .pr { color:#7a5a20; font-weight:600; font-size:16px; }
     footer { text-align:center; color:var(--muted); font-size:12px; padding:22px 0 30px; }
   </style>
 </head>
@@ -95,15 +102,36 @@
             dl +
             (wa ? '<a class="btn wa" data-t="whatsapp" href="' + wa + '">اطلب عالواتساب</a>' : '') +
           '</section>' +
-          (s.products.length ? '<h2>من منتجات ' + esc(s.title) + '</h2><div class="grid">' + s.products.map(function (p) {
-            return '<a class="p" data-t="product" href="https://salah-group.pages.dev/product?path=' + encodeURIComponent(p.path) + '">' +
+          (s.products.length ? '<h2>من منتجات ' + esc(s.title) + '</h2><div class="grid">' + s.products.map(function (p, i) {
+            return '<a class="p" data-t="product" data-i="' + i + '" href="#">' +
               '<img src="' + esc(p.image) + '" alt="" loading="lazy" /><div><b>' + esc(p.title) + '</b><span>' + esc(price(p.price, p.currency)) + '</span></div></a>';
           }).join("") + '</div>' : '') +
           (s.productCount > s.products.length ? '<p class="more">و' + (s.productCount - s.products.length) + ' منتج تاني بالتطبيق.</p>' : '');
 
-        root.addEventListener("click", function (e) {
+        // المنتج بيفتح هون بالصفحة نفسها (مش عالموقع القديم)
+        var sheet = document.createElement("div");
+        sheet.className = "sheet";
+        document.body.appendChild(sheet);
+        function openProduct(p) {
+          var pr = price(p.price, p.currency);
+          var waP = s.whatsapp ? "https://wa.me/" + (s.whatsapp.length <= 8 ? "961" + s.whatsapp.replace(/^0/, "") : s.whatsapp) + "?text=" + encodeURIComponent("مرحبا، بدي اطلب: " + p.title + (pr ? " (" + pr + ")" : "") + "\nشفتو على متاجر غروب.") : "";
+          sheet.innerHTML = '<div class="box"><button class="x" aria-label="سكّر">✕</button>' +
+            (p.image ? '<img class="big" src="' + esc(p.image) + '" alt="" />' : '') +
+            '<h3>' + esc(p.title) + '</h3>' + (pr ? '<div class="pr">' + esc(pr) + '</div>' : '') +
+            (waP ? '<a class="btn wa" data-t="whatsapp" href="' + waP + '">اطلب هالمنتج عالواتساب</a>' : '') +
+            dl + '</div>';
+          sheet.classList.add("on");
+        }
+        sheet.addEventListener("click", function (e) {
+          if (e.target === sheet || e.target.closest(".x")) { sheet.classList.remove("on"); return; }
           var a = e.target.closest("[data-t]");
           if (a) track(a.getAttribute("data-t"));
+        });
+        root.addEventListener("click", function (e) {
+          var a = e.target.closest("[data-t]");
+          if (!a) return;
+          track(a.getAttribute("data-t"));
+          if (a.hasAttribute("data-i")) { e.preventDefault(); openProduct(s.products[+a.getAttribute("data-i")]); }
         });
       })
       .catch(function () { root.innerHTML = '<p class="msg">هيدا المحل مش موجود، أو صار في مشكلة. جرّب بعد شوي.</p>'; });

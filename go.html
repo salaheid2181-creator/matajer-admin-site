@@ -66,6 +66,8 @@
     var pathId = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, "").split("/").pop() || "");
     if (/\.html$/i.test(pathId)) pathId = "";
     var sid = (params.get("s") || pathId || "").trim();
+    // الرابط القديم (GitHub) بيحوّل عالقصير، ليكون العدّ وتعليم صاحب المحل بمكان واحد
+    if (/github\.io$/i.test(location.hostname)) { params.delete("s"); location.replace("https://matajer-group.web.app/" + encodeURIComponent(sid) + (params.toString() ? "?" + params : "")); return; }
 
     function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
     function price(p, cur) { var n = Number(String(p || "").replace(/[^\d.]/g, "")); if (!n) return ""; return cur === "USD" ? "$" + n.toLocaleString("en-US") : n.toLocaleString("en-US") + " ل.ل."; }
@@ -78,6 +80,8 @@
       else if (me && sid) localStorage.setItem("mg_owner_" + sid, "1");
       if (me) { params.delete("me"); history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "")); }
       owner = localStorage.getItem("mg_owner_all") === "1" || localStorage.getItem("mg_owner_" + sid) === "1";
+      // روبوتات ومعاينات وأدوات آلية ما بتنحسب
+      if (navigator.webdriver || /bot|crawl|spider|slurp|preview|facebookexternalhit|WhatsApp\/|TelegramBot|Headless|Lighthouse|PageSpeed/i.test(navigator.userAgent)) owner = true;
     } catch (e) {}
 
     // منعدّ الزيارة، وكل نوع كبسة، مرّة وحدة باليوم لكل جهاز

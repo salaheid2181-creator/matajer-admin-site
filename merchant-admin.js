@@ -61,7 +61,7 @@
             <div class="mp-lstats">
               <span title="فتحوا رابط المحل">👁 ${s.link ? s.link.month.visit : 0}</span>
               <span title="كبسوا واتساب">💬 ${s.link ? s.link.month.whatsapp : 0}</span>
-              <span title="راحوا يحمّلوا التطبيق">⬇ ${s.link ? s.link.month.download : 0}</span>
+              <span title="كبسوا تنزيل التطبيق">⬇ ${s.link ? s.link.month.download : 0}</span>
               <span title="فتحوا منتج">🛍 ${s.link ? s.link.month.product : 0}</span>
               <small>هالشهر من رابط المحل</small>
               <button type="button" class="ai-small-btn" data-copy-link="${esc(s.id)}">انسخ رابط المحل</button>

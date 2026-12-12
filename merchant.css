@@ -113,3 +113,4 @@ input:focus, select:focus, textarea:focus { outline: 2px solid rgba(195, 154, 87
 .m-qr #mQr { display: inline-block; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
 .m-qr a { display: block; margin-top: 8px; color: var(--petrol); font-weight: 600; }
 @media (max-width: 380px) { .m-lstats { grid-template-columns: repeat(2, 1fr); } }
+.m-linkbtns a.m-ghost { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

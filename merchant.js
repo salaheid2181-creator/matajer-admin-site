@@ -97,6 +97,7 @@
     $("mLProd").textContent = l.month.product || 0;
     $("mLTotal").textContent = `من الأول: ${l.total.visit || 0} فتحوا الرابط، ${l.total.whatsapp || 0} كبسوا واتساب.`;
     $("mLinkUrl").value = linkUrl();
+    $("mLinkMine").href = linkUrl() + "?me=1";
   }
   $("mLinkCopy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(linkUrl()); $("mLinkCopy").textContent = "انسخ ✓"; } catch (_) { $("mLinkUrl").select(); }

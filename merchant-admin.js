@@ -17,6 +17,13 @@
     el.textContent = text || "";
     el.style.color = kind === "err" ? "var(--v2-danger-text)" : "var(--v2-success-text)";
   }
+  // رسالة جنب الزر نفسو (الرسالة الفوق ما بتبيّن إذا كنت نازل بالصفحة)
+  function inline(btn, text, kind) {
+    let el = btn.parentElement.querySelector(".mp-inline-msg");
+    if (!el) { el = document.createElement("p"); el.className = "mp-inline-msg"; el.style.cssText = "margin:8px 0 0;font-weight:700;font-size:14px"; btn.insertAdjacentElement("afterend", el); }
+    el.textContent = text;
+    el.style.color = kind === "err" ? "var(--v2-danger-text, #b42318)" : "var(--v2-success-text, #146c2e)";
+  }
   async function call(payload) {
     await auth.currentUser.getIdToken();
     const fn = firebase.app().functions("us-central1").httpsCallable("merchantAdmin", { timeout: 130000 });
@@ -168,10 +175,14 @@
       const get = (n) => store.querySelector(`[data-n="${n}"]`).value.trim();
       e.target.disabled = true;
       try {
-        await call({ action: "createAccount", storeId, name: get("name"), email: get("email"), password: get("password") });
-        note(`انفتح الحساب ✅ ابعت لصاحب المحل الرابط والإيميل وكلمة السر.`);
+        const r = await call({ action: "createAccount", storeId, name: get("name"), email: get("email"), password: get("password") });
+        const ok = r && r.linked
+          ? "هالإيميل كان إلو حساب بالتطبيق، وصار حساب تاجر ✅ بيفوت بكلمة السر تبعو، أو اكبس «كلمة سر جديدة» واعطيه وحدة."
+          : "انفتح الحساب ✅ ابعت لصاحب المحل الرابط والإيميل وكلمة السر.";
+        inline(e.target, ok);
+        note(ok);
         await load();
-      } catch (error) { note(error.message, "err"); e.target.disabled = false; }
+      } catch (error) { inline(e.target, error.message || "صار خطأ.", "err"); note(error.message, "err"); e.target.disabled = false; }
       return;
     }
 

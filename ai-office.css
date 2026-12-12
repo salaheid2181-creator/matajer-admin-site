@@ -665,9 +665,9 @@
 .mp-summary span { background: var(--v2-card); border: 1px solid var(--v2-border); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; color: #0E3B3A; }
 .mp-summary span b { font-size: 15px; }
 .mp-summary span.warn { background: #fff6e6; border-color: #f0d29a; color: #8A5A1E; }
-.mp-tools { display: flex; gap: 8px; margin-bottom: 8px; }
-.mp-tools input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--v2-border); border-radius: 12px; font: inherit; }
-.mp-tools select { padding: 8px 10px; border: 1px solid var(--v2-border); border-radius: 12px; font: inherit; background: #fff; }
+.mp-tools { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 8px; }
+.mp-tools input { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--v2-border); border-radius: 12px; font: inherit; }
+.mp-tools select { width: auto !important; padding: 8px 10px; border: 1px solid var(--v2-border); border-radius: 12px; font: inherit; background: #fff; }
 .mp-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
 .mp-chip { flex: 0 0 auto; border: 1px solid var(--v2-border); background: #fff; color: #0E3B3A; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
 .mp-chip small { opacity: .7; }

@@ -2566,6 +2566,7 @@ function renderAllProductsForAdmin(products) {
         <div class="admin-offer-actions all-product-actions">
           <span class="status-pill ${active ? "active" : "off"}">${active ? "مفعل" : "مخفي"}</span>
           <button type="button" class="soft-btn mini-btn" onclick="openAllProductEditor(decodeURIComponent('${encodedPath}'))">تعديل</button>
+          <button type="button" class="soft-btn mini-btn" title="المميّز بيطلع أوّل شي برابط المحل" onclick="toggleProductFeaturedFromAll(decodeURIComponent('${encodedPath}'), ${data.featured === true ? "false" : "true"})">${data.featured === true ? "⭐ مميّز" : "☆ ميّزو"}</button>
           <button type="button" class="soft-btn mini-btn" onclick="toggleProductActiveFromAll(decodeURIComponent('${encodedPath}'), ${active ? "false" : "true"})">
             ${active ? "إخفاء" : "تفعيل"}
           </button>
@@ -2856,6 +2857,24 @@ async function saveAllProductEdits(event) {
   } catch (error) {
     console.error("Error saving product edits:", error);
     showMessage("allProductEditMessage", "صار خطأ أثناء حفظ التعديلات", "red");
+  }
+}
+
+// ⭐ منتج مميّز: بيطلع أوّل شي برابط المحل (go.html / matajer-group.web.app)
+async function toggleProductFeaturedFromAll(path, featured) {
+  if (!path) return;
+  try {
+    await db.doc(path).set({
+      featured: featured,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    const item = findAllProductByPath(path);
+    if (item) item.data.featured = featured;
+    applyAllProductsFilters(false);
+    setAllProductsManagerMessage(featured ? "⭐ صار مميّز، بيطلع أوّل شي برابط المحل (خلال 5 دقايق)" : "شلنا النجمة ✅", "success");
+  } catch (error) {
+    console.error("Error toggling featured:", error);
+    alert("صار خطأ أثناء تعديل النجمة");
   }
 }
 

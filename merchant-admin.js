@@ -111,7 +111,7 @@
 
     const copyLink = e.target.closest("[data-copy-link]");
     if (copyLink) {
-      const url = location.href.replace(/[^/]*$/, "") + "go.html?s=" + encodeURIComponent(copyLink.dataset.copyLink);
+      const url = "https://matajer-group.web.app/" + encodeURIComponent(copyLink.dataset.copyLink);
       try { await navigator.clipboard.writeText(url); note("انسخ رابط المحل ✅ " + url); } catch (_) { note(url); }
       return;
     }

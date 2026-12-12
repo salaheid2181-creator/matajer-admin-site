@@ -8,7 +8,8 @@
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=Readex+Pro:wght@400;500;600&display=swap" />
+  <!-- الخط ما بيوقّف الصفحة: بتبيّن فوراً والخط بيجي بعدين -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=Readex+Pro:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
   <style>
     :root { --petrol:#0E3B3A; --copper:#C39A57; --cream:#F4F1EA; --ink:#152221; --muted:#6b7280; --line:#e5e1d6; }
     * { box-sizing: border-box; }
@@ -35,6 +36,9 @@
     .p b { display:block; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .p span { color:#7a5a20; font-size:13px; }
     .more { text-align:center; color:var(--muted); font-size:13.5px; margin:14px 0 0; }
+    .loadmore { display:block; width:100%; margin:14px 0 0; padding:12px; border-radius:14px; border:1.5px solid var(--copper); background:#fff; color:var(--petrol); font:inherit; font-weight:600; cursor:pointer; }
+    .p { position:relative; }
+    .p .star { position:absolute; top:8px; right:8px; background:rgba(255,255,255,.92); border-radius:999px; padding:1px 7px; font-size:12px; box-shadow:0 1px 3px rgba(0,0,0,.15); }
     .msg { text-align:center; color:var(--muted); padding:40px 0; }
     .sheet { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:flex-end; justify-content:center; z-index:9; }
     .sheet.on { display:flex; }
@@ -58,7 +62,10 @@
     var IOS = "https://apps.apple.com/app/id6837269691";
     var root = document.getElementById("root");
     var params = new URLSearchParams(location.search);
-    var sid = (params.get("s") || "").trim();
+    // الرابط القصير: matajer-group.web.app/eid_cell — أو القديم go.html?s=eid_cell
+    var pathId = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, "").split("/").pop() || "");
+    if (/\.html$/i.test(pathId)) pathId = "";
+    var sid = (params.get("s") || pathId || "").trim();
 
     function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
     function price(p, cur) { var n = Number(String(p || "").replace(/[^\d.]/g, "")); if (!n) return ""; return cur === "USD" ? "$" + n.toLocaleString("en-US") : n.toLocaleString("en-US") + " ل.ل."; }
@@ -75,7 +82,13 @@
       try { fetch(url, { method: "POST", keepalive: true, mode: "cors" }); } catch (e) {}
     }
 
-    if (!sid) { root.innerHTML = '<p class="msg">الرابط ناقص.</p>'; return; }
+    // بلا اسم محل: صفحة متاجر غروب مع أزرار التنزيل
+    if (!sid) {
+      root.innerHTML = '<section class="store"><img class="logo" src="favicon.png" alt="" />' +
+        '<h1>متاجر غروب</h1><p class="sub">محلات شمال لبنان بتطبيق واحد. تصفّح، وقارن، واطلب مباشرة عالواتساب.</p>' +
+        '<div class="both"><a class="btn dl" href="' + PLAY + '">Android</a><a class="btn dl" href="' + IOS + '">iPhone</a></div></section>';
+      return;
+    }
 
     fetch(API + "?s=" + encodeURIComponent(sid) + (firstToday ? "" : "&count=0"))
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -102,11 +115,25 @@
             dl +
             (wa ? '<a class="btn wa" data-t="whatsapp" href="' + wa + '">اطلب عالواتساب</a>' : '') +
           '</section>' +
-          (s.products.length ? '<h2>من منتجات ' + esc(s.title) + '</h2><div class="grid">' + s.products.map(function (p, i) {
-            return '<a class="p" data-t="product" data-i="' + i + '" href="#">' +
-              '<img src="' + esc(p.image) + '" alt="" loading="lazy" /><div><b>' + esc(p.title) + '</b><span>' + esc(price(p.price, p.currency)) + '</span></div></a>';
-          }).join("") + '</div>' : '') +
-          (s.productCount > s.products.length ? '<p class="more">و' + (s.productCount - s.products.length) + ' منتج تاني بالتطبيق.</p>' : '');
+          (s.products.length ? '<h2>منتجات ' + esc(s.title) + ' (' + s.products.length + ')</h2><div class="grid" id="grid"></div><button type="button" class="loadmore" id="loadmore" hidden></button>' : '');
+
+        // 12 ورا 12: الصورة المصغّرة بالشبكة، والكبيرة بس لمّا يفتح المنتج
+        var PAGE = 12, shown = 0;
+        var grid = document.getElementById("grid"), moreBtn = document.getElementById("loadmore");
+        function card(p, i) {
+          return '<a class="p" data-t="product" data-i="' + i + '" href="#">' +
+            (p.featured ? '<span class="star">⭐</span>' : '') +
+            '<img src="' + esc(p.thumb || p.image) + '" alt="" loading="lazy" decoding="async" /><div><b>' + esc(p.title) + '</b><span>' + esc(price(p.price, p.currency)) + '</span></div></a>';
+        }
+        function showMore() {
+          var next = s.products.slice(shown, shown + PAGE);
+          grid.insertAdjacentHTML("beforeend", next.map(function (p, k) { return card(p, shown + k); }).join(""));
+          shown += next.length;
+          var left = s.products.length - shown;
+          moreBtn.hidden = left <= 0;
+          moreBtn.textContent = "عرض المزيد (" + left + ")";
+        }
+        if (grid) { showMore(); moreBtn.addEventListener("click", showMore); }
 
         // المنتج بيفتح هون بالصفحة نفسها (مش عالموقع القديم)
         var sheet = document.createElement("div");

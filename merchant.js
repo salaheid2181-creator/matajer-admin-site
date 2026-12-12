@@ -88,7 +88,7 @@
   }
 
   // ---------------- رابط المحل ----------------
-  const linkUrl = () => location.href.replace(/[^/]*$/, "") + "go.html?s=" + encodeURIComponent(state.me.store.id);
+  const linkUrl = () => "https://matajer-group.web.app/" + encodeURIComponent(state.me.store.id);
   function renderLink() {
     const l = state.me.link || { month: {}, total: {} };
     $("mLVisit").textContent = l.month.visit || 0;
@@ -151,6 +151,7 @@
           <div class="m-actions">
             <button type="button" data-act="edit">تعديل</button>
             ${canToggle ? `<button type="button" data-act="toggle">${p.active ? "خبّي" : "رجّعو يبيّن"}</button>` : ""}
+            ${p.active ? `<button type="button" data-act="star" class="${p.featured ? "m-star on" : "m-star"}">${p.featured ? "⭐ مميّز" : "☆ ميّزو"}</button>` : ""}
           </div>
         </div>
       </div>`;
@@ -162,6 +163,21 @@
     if (!b || state.busy) return;
     const p = state.me.products[Number(b.closest(".m-item").dataset.i)];
     if (b.dataset.act === "edit") return openForm(p);
+    if (b.dataset.act === "star") {
+      state.busy = true;
+      b.disabled = true;
+      try {
+        const r = await call({ action: "setFeatured", path: p.path, featured: !p.featured });
+        msg("mHomeMsg", r.message, "ok");
+        await loadMe();
+      } catch (error) {
+        msg("mHomeMsg", errText(error), "err");
+        b.disabled = false;
+      } finally {
+        state.busy = false;
+      }
+      return;
+    }
     if (b.dataset.act === "toggle") {
       state.busy = true;
       b.disabled = true;

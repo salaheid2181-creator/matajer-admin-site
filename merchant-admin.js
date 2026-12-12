@@ -30,9 +30,23 @@
     return (await fn(payload)).data;
   }
 
+  // حالة التنظيم (بتضل بين التحديثات)
+  const ui = { q: "", filter: "all", sort: "visits", open: new Set() };
+  const pendingOf = (id) => data.pending.filter((p) => p.storeId === id).length;
+  const FILTERS = [
+    ["all", "الكل", () => true],
+    ["acc", "عندن حساب", (s) => s.accounts.length > 0],
+    ["noacc", "بلا حساب", (s) => s.accounts.length === 0 && s.active],
+    ["pending", "بانتظار الموافقة", (s) => pendingOf(s.id) > 0],
+    ["hidden", "مخبّيين", (s) => !s.active],
+  ];
+  const SORTS = { visits: "الأكتر زيارات", name: "حسب الاسم", newest: "الأجدد" };
+  const norm = (v) => String(v || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+
   function render() {
     const root = $("merchantPortalRoot");
     const pending = data.pending;
+    const st = data.stores, live = st.filter((s) => s.active);
     root.innerHTML = `
       <div class="mp-link">
         <span>رابط البوابة لأصحاب المحلات:</span>
@@ -40,9 +54,17 @@
         <button type="button" class="ai-small-btn" id="mpCopy">انسخ</button>
       </div>
 
-      <h3 class="mp-h">بانتظار الموافقة <span class="mp-count">${pending.length}</span></h3>
+      <div class="mp-summary">
+        <span><b>${live.length}</b> محل شغّال</span>
+        <span><b>${live.filter((s) => s.accounts.length).length}</b> عندن حساب</span>
+        <span class="${live.filter((s) => !s.accounts.length).length ? "warn" : ""}"><b>${live.filter((s) => !s.accounts.length).length}</b> بلا حساب</span>
+        <span class="${pending.length ? "warn" : ""}"><b>${pending.length}</b> منتج بانتظار الموافقة</span>
+        ${st.length - live.length ? `<span><b>${st.length - live.length}</b> مخبّى</span>` : ""}
+      </div>
+
+      ${pending.length ? `<h3 class="mp-h">بانتظار الموافقة <span class="mp-count">${pending.length}</span></h3>
       <div class="mp-pending">
-        ${pending.length ? pending.map((p) => `
+        ${pending.map((p) => `
           <div class="mp-pitem" data-id="${esc(p.id)}">
             ${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" />` : '<div class="mp-noimg"></div>'}
             <div class="mp-pinfo">
@@ -54,22 +76,59 @@
               <button type="button" class="mp-ok" data-review="1">✓ وافق</button>
               <button type="button" class="mp-no" data-review="0">✕ رفض</button>
             </div>
-          </div>`).join("") : '<p class="hint">ما في منتجات بانتظار الموافقة.</p>'}
-      </div>
+          </div>`).join("")}
+      </div>` : ""}
 
-      <h3 class="mp-h">المتاجر والحسابات</h3>
-      <div class="mp-stores">
-        ${data.stores.map((s) => `
-          <div class="mp-store" data-store="${esc(s.id)}">
-            <div class="mp-store-head">
-              <strong>${esc(s.title)}</strong>
-              <span class="mp-used">${s.plan.founder || !s.plan.limit ? `${s.used} منتج · بلا حد` : `${s.used} من ${s.plan.limit}`}</span>
-            </div>
+      <h3 class="mp-h">المحلات والحسابات</h3>
+      <div class="mp-tools">
+        <input type="search" id="mpSearch" placeholder="🔍 دوّر على محل أو إيميل…" value="${esc(ui.q)}" />
+        <select id="mpSort">${Object.entries(SORTS).map(([k, t]) => `<option value="${k}" ${ui.sort === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+      </div>
+      <div class="mp-filters">
+        ${FILTERS.map(([k, t, fn]) => `<button type="button" class="mp-chip ${ui.filter === k ? "on" : ""}" data-filter="${k}">${t} <small>${st.filter(fn).length}</small></button>`).join("")}
+      </div>
+      <div class="mp-stores" id="mpList"></div>`;
+    renderList();
+  }
+
+  function renderList() {
+    const list = $("mpList");
+    if (!list) return;
+    const fn = (FILTERS.find((f) => f[0] === ui.filter) || FILTERS[0])[2];
+    const q = norm(ui.q.trim());
+    let rows = data.stores.filter(fn).filter((s) => !q || norm(s.title + " " + s.id + " " + s.accounts.map((a) => a.email + " " + a.name).join(" ")).includes(q));
+    const visits = (s) => (s.link ? s.link.month.visit : 0);
+    rows.sort((a, b) => (a.active === b.active ? 0 : a.active ? -1 : 1)
+      || (ui.sort === "name" ? String(a.title).localeCompare(String(b.title), "ar")
+        : ui.sort === "newest" ? (b.createdAt - a.createdAt) || (b.order - a.order)
+        : visits(b) - visits(a) || String(a.title).localeCompare(String(b.title), "ar")));
+    list.innerHTML = rows.length ? rows.map(storeRow).join("") : '<p class="hint">ما في محلات هيك.</p>';
+  }
+
+  function storeRow(s) {
+    const lim = s.plan.founder || !s.plan.limit ? `${s.used} · بلا حد` : `${s.used} من ${s.plan.limit}`;
+    const full = !s.plan.founder && s.plan.limit && s.used >= s.plan.limit;
+    const pend = pendingOf(s.id);
+    const L = s.link ? s.link.month : { visit: 0, whatsapp: 0, download: 0, product: 0 };
+    return `
+          <details class="mp-store ${s.active ? "" : "is-hidden"}" data-store="${esc(s.id)}" ${ui.open.has(s.id) ? "open" : ""}>
+            <summary class="mp-row">
+              ${s.logo ? `<img class="mp-logo" src="${esc(s.logo)}" alt="" loading="lazy" />` : '<span class="mp-logo"></span>'}
+              <span class="mp-name"><strong>${esc(s.title)}</strong><small dir="ltr">${esc(s.id)}</small></span>
+              <span class="mp-tags">
+                ${!s.active ? '<span class="mp-tag off">مخبّى</span>' : ""}
+                ${pend ? `<span class="mp-tag warn">⏳ ${pend}</span>` : ""}
+                <span class="mp-tag ${full ? "warn" : ""}" title="المنتجات من الحد">📦 ${lim}</span>
+                <span class="mp-tag" title="فتحوا الرابط هالشهر">👁 ${L.visit}</span>
+                <span class="mp-dot ${s.accounts.length ? "on" : ""}" title="${s.accounts.length ? "عندو حساب تاجر" : "ما عندو حساب"}"></span>
+              </span>
+            </summary>
+            <div class="mp-body">
             <div class="mp-lstats">
-              <span title="فتحوا رابط المحل">👁 ${s.link ? s.link.month.visit : 0}</span>
-              <span title="كبسوا واتساب">💬 ${s.link ? s.link.month.whatsapp : 0}</span>
-              <span title="كبسوا تنزيل التطبيق">⬇ ${s.link ? s.link.month.download : 0}</span>
-              <span title="فتحوا منتج">🛍 ${s.link ? s.link.month.product : 0}</span>
+              <span title="فتحوا رابط المحل">👁 ${L.visit}</span>
+              <span title="كبسوا واتساب">💬 ${L.whatsapp}</span>
+              <span title="كبسوا تنزيل التطبيق">⬇ ${L.download}</span>
+              <span title="فتحوا منتج">🛍 ${L.product}</span>
               <small>هالشهر من رابط المحل</small>
               <button type="button" class="ai-small-btn" data-copy-link="${esc(s.id)}">انسخ رابط المحل</button>
             </div>
@@ -97,9 +156,17 @@
                 </div>
               </details>
             </div>
-          </div>`).join("")}
-      </div>`;
+            </div>
+          </details>`;
   }
+
+  // بحث وترتيب وفتح/سكّر
+  document.addEventListener("input", (e) => { if (e.target.id === "mpSearch") { ui.q = e.target.value; renderList(); } });
+  document.addEventListener("change", (e) => { if (e.target.id === "mpSort") { ui.sort = e.target.value; renderList(); } });
+  document.addEventListener("toggle", (e) => {
+    const d = e.target;
+    if (d.classList && d.classList.contains("mp-store")) { if (d.open) ui.open.add(d.dataset.store); else ui.open.delete(d.dataset.store); }
+  }, true);
 
   async function load() {
     note("عم يحمّل…");
@@ -120,6 +187,14 @@
     if (copyLink) {
       const url = "https://matajer-group.web.app/" + encodeURIComponent(copyLink.dataset.copyLink);
       try { await navigator.clipboard.writeText(url); note("انسخ رابط المحل ✅ " + url); } catch (_) { note(url); }
+      return;
+    }
+
+    const chip = e.target.closest("[data-filter]");
+    if (chip) {
+      ui.filter = chip.dataset.filter;
+      document.querySelectorAll("#merchantPortalRoot [data-filter]").forEach((b) => b.classList.toggle("on", b === chip));
+      renderList();
       return;
     }
 

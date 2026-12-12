@@ -640,8 +640,8 @@
 .mp-ok, .mp-no { border: 0; border-radius: 10px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
 .mp-ok { background: #0E3B3A; color: #fff; }
 .mp-no { background: #fff; color: #b42318; border: 1px solid #f3c4bf; }
-.mp-stores { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-.mp-store { border: 1px solid var(--v2-border); border-radius: var(--v2-radius-lg); padding: 12px 14px; background: var(--v2-card); }
+.mp-stores { display: flex; flex-direction: column; gap: 8px; }
+.mp-store { border: 1px solid var(--v2-border); border-radius: var(--v2-radius-lg); background: var(--v2-card); overflow: hidden; }
 .mp-store-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .mp-used { font-size: 13px; background: #F4F1EA; border-radius: 999px; padding: 2px 10px; color: #0E3B3A; }
 .mp-plan { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 0; border-top: 1px solid var(--v2-border); border-bottom: 1px solid var(--v2-border); }
@@ -659,3 +659,34 @@
 .mp-lstats { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13.5px; padding: 6px 0 8px; }
 .mp-lstats small { color: var(--v2-text-secondary); font-size: 12px; }
 .mp-lstats button { margin-inline-start: auto; }
+
+/* تنظيم بوابة المحلات: ملخّص، بحث، فلترة، وسطر لكل محل */
+.mp-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.mp-summary span { background: var(--v2-card); border: 1px solid var(--v2-border); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; color: #0E3B3A; }
+.mp-summary span b { font-size: 15px; }
+.mp-summary span.warn { background: #fff6e6; border-color: #f0d29a; color: #8A5A1E; }
+.mp-tools { display: flex; gap: 8px; margin-bottom: 8px; }
+.mp-tools input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--v2-border); border-radius: 12px; font: inherit; }
+.mp-tools select { padding: 8px 10px; border: 1px solid var(--v2-border); border-radius: 12px; font: inherit; background: #fff; }
+.mp-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+.mp-chip { flex: 0 0 auto; border: 1px solid var(--v2-border); background: #fff; color: #0E3B3A; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.mp-chip small { opacity: .7; }
+.mp-chip.on { background: #0E3B3A; border-color: #0E3B3A; color: #fff; }
+.mp-row { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; }
+.mp-row::-webkit-details-marker { display: none; }
+.mp-row::after { content: "▾"; color: #C39A57; font-size: 14px; transition: transform .15s; }
+.mp-store[open] > .mp-row::after { transform: rotate(180deg); }
+.mp-store[open] > .mp-row { border-bottom: 1px solid var(--v2-border); background: #faf8f3; }
+.mp-logo { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; background: #F4F1EA; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #C39A57; }
+.mp-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mp-name strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #0E3B3A; }
+.mp-name small { color: var(--v2-text-secondary); font-size: 11.5px; text-align: right; }
+.mp-tags { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+.mp-tag { font-size: 12px; background: #F4F1EA; color: #0E3B3A; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.mp-tag.warn { background: #fff1d6; color: #8A5A1E; }
+.mp-tag.off { background: #eee; color: #666; }
+.mp-dot { width: 10px; height: 10px; border-radius: 50%; background: #d0d5d4; flex: 0 0 auto; }
+.mp-dot.on { background: #22a559; }
+.mp-store.is-hidden .mp-row { opacity: .6; }
+.mp-body { padding: 4px 14px 12px; }
+@media (max-width: 560px) { .mp-tags .mp-tag[title="فتحوا الرابط هالشهر"] { display: none; } }

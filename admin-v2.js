@@ -2866,6 +2866,7 @@ async function toggleProductFeaturedFromAll(path, featured) {
   try {
     await db.doc(path).set({
       featured: featured,
+      featuredAt: featured ? firebase.firestore.FieldValue.serverTimestamp() : null,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
     const item = findAllProductByPath(path);

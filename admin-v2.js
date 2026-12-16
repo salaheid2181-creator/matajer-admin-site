@@ -5278,8 +5278,43 @@ async function deleteCollectionInBatches(collectionName, limitSize) {
 }
 
 
+/* أجهزة التطبيق: كل تلفون بيفتح التطبيق بيسجّل token بـ fcm_tokens
+   مع platform و updatedAt (آخر مرّة فتح). منقرا الكل ومنعدّ هون. */
+async function loadAppDeviceStats() {
+  const ids = ["statsDevicesTotal", "statsDevicesAndroid", "statsDevicesIos",
+    "statsDevicesActive1", "statsDevicesActive7", "statsDevicesActive30"];
+  const put = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
+  try {
+    const snap = await db.collection("fcm_tokens").get();
+    const now = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+    let android = 0, ios = 0, a1 = 0, a7 = 0, a30 = 0;
+    snap.forEach(function (doc) {
+      const d = doc.data() || {};
+      if (d.platform === "ios") ios++;
+      else if (d.platform === "android") android++;
+      const t = d.updatedAt && d.updatedAt.toMillis ? d.updatedAt.toMillis()
+        : (d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : 0);
+      const age = now - t;
+      if (t && age <= day) a1++;
+      if (t && age <= 7 * day) a7++;
+      if (t && age <= 30 * day) a30++;
+    });
+    put("statsDevicesTotal", snap.size);
+    put("statsDevicesAndroid", android);
+    put("statsDevicesIos", ios);
+    put("statsDevicesActive1", a1);
+    put("statsDevicesActive7", a7);
+    put("statsDevicesActive30", a30);
+  } catch (error) {
+    console.error("loadAppDeviceStats:", error);
+    ids.forEach(function (id) { put(id, "—"); });
+  }
+}
+
 async function loadAdminStats() {
   setStatsMessage("جاري تحميل الإحصائيات من Firebase...", "#777");
+  loadAppDeviceStats();
 
   try {
     const [

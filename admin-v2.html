@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=Readex+Pro:wght@400;500;600;700&display=swap" />
   <link rel="icon" type="image/png" href="favicon.png" />
 
-  <link rel="stylesheet" href="admin-v2.css?v=35" />
+  <link rel="stylesheet" href="admin-v2.css?v=36" />
   <link rel="stylesheet" href="ai-office.css?v=8" />
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -208,6 +208,42 @@
       <small>ضغطات الطلب</small>
     </div>
   </div>
+
+  <!-- أجهزة التطبيق: من fcm_tokens (كل تلفون بيفتح التطبيق وبيقبل الإشعارات) -->
+  <h3 class="app-devices-title">📱 التطبيق عالتلفونات</h3>
+  <div class="system-stats-row">
+    <div class="system-stat-card">
+      <span>أجهزة نزّلت التطبيق</span>
+      <strong id="statsDevicesTotal">…</strong>
+      <small>كل تلفون فتح التطبيق</small>
+    </div>
+    <div class="system-stat-card">
+      <span>🤖 أندرويد</span>
+      <strong id="statsDevicesAndroid">…</strong>
+      <small>أجهزة أندرويد</small>
+    </div>
+    <div class="system-stat-card">
+      <span>🍎 آيفون</span>
+      <strong id="statsDevicesIos">…</strong>
+      <small>أجهزة آيفون</small>
+    </div>
+    <div class="system-stat-card">
+      <span>فاتوا اليوم</span>
+      <strong id="statsDevicesActive1">…</strong>
+      <small>آخر 24 ساعة</small>
+    </div>
+    <div class="system-stat-card">
+      <span>فاتوا هالجمعة</span>
+      <strong id="statsDevicesActive7">…</strong>
+      <small>آخر 7 أيام</small>
+    </div>
+    <div class="system-stat-card">
+      <span>فاتوا هالشهر</span>
+      <strong id="statsDevicesActive30">…</strong>
+      <small>آخر 30 يوم</small>
+    </div>
+  </div>
+  <p class="hint app-devices-note">الأرقام أجهزة مش أشخاص، وبتنحسب بس الأجهزة اللي قبلت الإشعارات. عدد التنزيلات الرسمي بـ Play Console و App Store Connect.</p>
 
   <div class="dashboard-grid">
     <div class="dashboard-panel">
@@ -1574,7 +1610,7 @@
       document.body.classList.remove("auth-checking");
     });
   </script>
-  <script src="admin-v2.js?v=34x"></script>
+  <script src="admin-v2.js?v=36"></script>
   <script src="ai-office-scene.js?v=2"></script>
   <script src="ai-office.js?v=6"></script>
   <script src="merchant-admin.js?v=3"></script>

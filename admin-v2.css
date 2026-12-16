@@ -2516,3 +2516,7 @@ button, input, select, textarea {
     box-shadow: -12px 0 30px rgba(0, 0, 0, 0.25);
   }
 }
+
+/* أجهزة التطبيق */
+.app-devices-title { margin: 22px 0 10px; font-size: 18px; }
+.app-devices-note { margin: 8px 0 18px; font-size: 12px; opacity: .75; }

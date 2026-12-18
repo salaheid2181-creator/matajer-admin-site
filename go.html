@@ -159,13 +159,25 @@
         document.body.appendChild(sheet);
         function openProduct(p) {
           var pr = price(p.price, p.currency);
-          var waP = s.whatsapp ? "https://wa.me/" + (s.whatsapp.length <= 8 ? "961" + s.whatsapp.replace(/^0/, "") : s.whatsapp) + "?text=" + encodeURIComponent("مرحبا، بدي اطلب: " + p.title + (pr ? " (" + pr + ")" : "") + "\nشفتو على متاجر غروب.") : "";
+          var pid = String(p.path || "").split("/").pop();
+          var link = "https://matajer-group.web.app/" + encodeURIComponent(sid) + (pid ? "?p=" + encodeURIComponent(pid) : "");
+          var ask = s.buttonType === "order";
+          var msg = "السلام عليكم 👋\n" + (ask ? "بدي استفسر عن: *" : "بدي اطلب: *") + p.title + "*" + (pr ? " (" + pr + ")" : "") + "\n" +
+            (ask ? "📍 الاسم:\n" : "🔢 الكمية: 1\n📍 الاسم والعنوان:\n🚚 توصيل ولا استلام؟\n") +
+            "\n🖼️ المنتج: " + link + "\n\n_📱 من تطبيق متاجر غروب_";
+          var waP = s.whatsapp ? "https://wa.me/" + (s.whatsapp.length <= 8 ? "961" + s.whatsapp.replace(/^0/, "") : s.whatsapp) + "?text=" + encodeURIComponent(msg) : "";
           sheet.innerHTML = '<div class="box"><button class="x" aria-label="سكّر">✕</button>' +
             (p.image ? '<img class="big" src="' + esc(p.image) + '" alt="" />' : '') +
             '<h3>' + esc(p.title) + '</h3>' + (pr ? '<div class="pr">' + esc(pr) + '</div>' : '') +
-            (waP ? '<a class="btn wa" data-t="whatsapp" href="' + waP + '">اطلب هالمنتج عالواتساب</a>' : '') +
+            (waP ? '<a class="btn wa" data-t="whatsapp" href="' + waP + '">' + (s.buttonType === "order" ? "استفسر عالواتساب" : "اطلب هالمنتج عالواتساب") + '</a>' : '') +
             dl + '</div>';
           sheet.classList.add("on");
+        }
+        // رابط المنتج من رسالة الواتساب: ?p=docId بيفتح المنتج دغري
+        var wantP = params.get("p");
+        if (wantP) {
+          var hit = s.products.filter(function (x) { return String(x.path || "").split("/").pop() === wantP; })[0];
+          if (hit) openProduct(hit);
         }
         sheet.addEventListener("click", function (e) {
           if (e.target === sheet || e.target.closest(".x")) { sheet.classList.remove("on"); return; }
